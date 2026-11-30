@@ -3154,9 +3154,13 @@ contains
           ! processor i needs tile_data_l from processor j 
           ! if bounding box around tile_data_l(j) overlaps
           ! with bounding box plus halo of processor i
+          !
+          ! use ">=" because the bounding box of processor j has zero width if all
+          ! of its tiles are in a single row or column (e.g., coastal blocks of
+          ! a 2d layout on EASE grids)
           
-          if ( (min(ur_lon,maxlon) - max(ll_lon,minlon))>0.   .and. &
-               (min(ur_lat,maxlat) - max(ll_lat,minlat))>0. )       &
+          if ( (min(ur_lon,maxlon) - max(ll_lon,minlon))>=0.  .and. &
+               (min(ur_lat,maxlat) - max(ll_lat,minlat))>=0. )      &
                need_catl(i,j) = .true.
           
           need_catl(j,i) = need_catl(i,j)
