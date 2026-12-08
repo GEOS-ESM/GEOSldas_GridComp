@@ -76,6 +76,9 @@ module GEOS_LdasGridCompMod
   logical :: with_land          ! true if land    tiles requested by config
   integer :: RUN_ROUTE          ! 0:, no river routing, 1: routing w/o reservoirs, 2: routing w/ reservoirs
 
+  ! state for daily progress marker ("cap_current"), written in Run()
+  integer :: progress_prev_year, progress_prev_month, progress_prev_day
+
 contains
 
   !BOP
@@ -512,6 +515,11 @@ contains
     VERIFY_(status)
     call esmf2ldas(CurrentTime, start_time, rc=status)
     VERIFY_(status)
+
+    ! seed "previous day" state for the daily progress marker ("cap_current") written in Run()
+    progress_prev_year  = start_time%year
+    progress_prev_month = start_time%month
+    progress_prev_day   = start_time%day
 
     call MAPL_GetResource(MAPL,LDAS_logit,'LDAS_logit:',default = "NO",rc = status)
     VERIFY_(status)
@@ -965,6 +973,7 @@ contains
 
     character(len=ESMF_MAXSTR), pointer :: gcnames(:)
     type(ESMF_Time) :: ModelTimeCur
+    type(date_time_type) :: cur_date_time
     character(len=ESMF_MAXSTR) :: member_name
     character(len=ESMF_MAXSTR) :: ensid_string
 
@@ -1018,6 +1027,27 @@ contains
        call ESMF_TimePrint(ModelTimeCur, options='string', rc=status)
        VERIFY_(status)
     end if
+
+    ! Write a small, overwritten progress marker ("cap_current") into the scratch/run
+    ! directory whenever the simulated calendar date advances, so a long (e.g. 1-month)
+    ! job's daily progress can be checked without waiting for the monthly restart file
+    ! or parsing the main log.
+    if (IAmRoot) then
+       call esmf2ldas(ModelTimeCur, cur_date_time, rc=status)
+       VERIFY_(status)
+       if (cur_date_time%year  /= progress_prev_year  .or. &
+           cur_date_time%month /= progress_prev_month .or. &
+           cur_date_time%day   /= progress_prev_day) then
+
+          open(19, file='cap_current', action='write', status='replace', form='formatted')
+          write(19,'(i4.4,i2.2,i2.2)') cur_date_time%year, cur_date_time%month, cur_date_time%day
+          close(19)
+
+          progress_prev_year  = cur_date_time%year
+          progress_prev_month = cur_date_time%month
+          progress_prev_day   = cur_date_time%day
+       endif
+    endif
 
     !phase 2: initialization ( executed once)
     !adjust mean of perturbed forcing or Progn
