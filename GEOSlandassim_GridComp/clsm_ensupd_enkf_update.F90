@@ -335,6 +335,7 @@ contains
     integer                                         :: N_obsf_assim, N_obsl_assim
     integer                                         :: N_obsl_assim_vec(numprocs)
     integer, dimension(:), allocatable              :: indObs_ana
+    integer*8, dimension(:), allocatable            :: obs_sort_key
     integer, dimension(:), allocatable, target      :: ind_obsl_assim
     integer, dimension(:), pointer                  :: ptr2indx => null()
     type(varLenIntArr)                              :: indObsAna_vec(numprocs)
@@ -877,8 +878,21 @@ contains
           end do
           if (allocated(tmp_ind_obs)) deallocate(tmp_ind_obs)
           if (allocated(select_species)) deallocate(select_species)
-          ! sort obs indices (for layout independence)
-          if (nObs_ana>1) call MAPL_Sort(indObs_ana(1:nObs_ana))
+          ! sort obs (for layout independence) by global tile_id and species; the order
+          ! of Obs_f_assim follows the processor layout (rank by rank) and matches
+          ! the global tile order only for 1d layouts; index in Obs_f_assim breaks ties
+          if (nObs_ana>1) then
+             allocate(obs_sort_key(nObs_ana))
+             do i=1,nObs_ana
+                ctr = indObs_ana(i)
+                obs_sort_key(i) =                                                       &
+                     ( int(tile_coord_f(Obs_f_assim(ctr)%tilenum)%tile_id,8)            &
+                     * int(N_obs_param+1,8) + int(Obs_f_assim(ctr)%species,8) )         &
+                     * int(N_obsf_assim+1,8) + int(ctr,8)
+             end do
+             call MAPL_Sort(obs_sort_key, indObs_ana(1:nObs_ana))
+             deallocate(obs_sort_key)
+          end if
 
           ! Step 3b: nObs_ana -> nObsAna_vec (on root)
           call MPI_Gather(nObs_ana,1,MPI_INTEGER,                            &
@@ -1647,11 +1661,10 @@ contains
 
 #ifdef LDAS_MPI
 
-    integer                                   :: this_species, ind_tmp, j
+    integer                                   :: max_tilenum
 
-    integer,        dimension(N_obs_param)    :: N_per_species
-    integer,        dimension(N_obs_param)    :: species_low_ind
-    integer,        dimension(N_obs_param)    :: ind_within_species
+    integer*8,      dimension(:), allocatable :: obs_sort_key
+    integer,        dimension(:), allocatable :: obs_sort_ind
 
 #endif
 
@@ -1712,69 +1725,6 @@ contains
 
     if (root_proc) then
 
-#ifdef LDAS_MPI
-
-       ! sort observations according to species so that the ObsFcstAna
-       ! file looks the same regardless of the MPI configuration
-       !
-       ! NOTE: within each species, observations should already be sorted according
-       !       to tilenum because of the loop through species in collect_obs()
-
-       ! first loop: count how many obs there are per species
-
-       N_per_species(1:N_obs_param) = 0
-
-       do n=1,N_obsf
-
-          this_species = Observations_f(n)%species
-
-          N_per_species(this_species) = N_per_species(this_species) + 1
-
-       end do
-
-       ! get starting index of each species in sorted vector Observations_f
-
-       species_low_ind(1) = 1
-
-       do j=1,N_obs_param-1
-
-          species_low_ind(j+1) = species_low_ind(j) + N_per_species(j)
-
-       end do
-
-       ! second loop: re-order Observations_f into Observations_tmp
-
-       allocate(Observations_tmp(N_obsf))
-
-       ind_within_species(1:N_obs_param) = 0
-
-       do n=1,N_obsf
-
-          this_species = Observations_f(n)%species
-
-          ind_tmp = species_low_ind(this_species) + ind_within_species(this_species)
-
-          Observations_tmp(ind_tmp) = Observations_f(n)
-
-          ! NOTE: ind_within_species is "zero-based"
-
-          ind_within_species(this_species) = ind_within_species(this_species) + 1
-
-       end do
-
-       ! copy back into Observations_f
-
-       do n=1,N_obsf
-
-          Observations_f(n) = Observations_tmp(n)
-
-       end do
-
-
-       deallocate(Observations_tmp)
-
-#endif ! LDAS_MPI
-       
        ! reorder tilenum, so it is consistent with the order in tile_coord.bin file
        if(present(rf2f)) then
           allocate(rf_tilenums(N_obsf), tilenums(N_obsf))
@@ -1783,6 +1733,38 @@ contains
           Observations_f(:)%tilenum =tilenums
           deallocate(rf_tilenums, tilenums)
        endif
+
+#ifdef LDAS_MPI
+
+       ! sort observations according to species and tilenum so that the ObsFcstAna
+       ! file looks the same regardless of the MPI configuration (the gathered obs
+       ! are in tilenum order within each species only for 1d layouts);
+       ! index in gathered vector breaks ties
+
+       if (N_obsf>1) then
+
+          allocate(obs_sort_key(N_obsf), obs_sort_ind(N_obsf))
+
+          max_tilenum = maxval(Observations_f(:)%tilenum)
+
+          do n=1,N_obsf
+             obs_sort_key(n) =                                                          &
+                  ( int(Observations_f(n)%species,8) * int(max_tilenum+1,8)             &
+                  + int(Observations_f(n)%tilenum,8) ) * int(N_obsf+1,8) + int(n,8)
+             obs_sort_ind(n) = n
+          end do
+
+          call MAPL_Sort(obs_sort_key, obs_sort_ind)
+
+          allocate(Observations_tmp(N_obsf))
+          Observations_tmp = Observations_f(obs_sort_ind)
+          Observations_f   = Observations_tmp
+
+          deallocate(Observations_tmp, obs_sort_key, obs_sort_ind)
+
+       end if
+
+#endif ! LDAS_MPI
        
        ! write to file
 
@@ -2487,6 +2469,9 @@ contains
 
     real,           dimension(:),   allocatable :: tile_data_f
 
+    integer,        dimension(:),   allocatable :: f2rf_out
+    integer*8,      dimension(:),   allocatable :: tile_id_8
+
     real, dimension(      N_catl)        :: srfexc, rzexc, catdef
     real, dimension(      N_catl)        :: ar1,    ar2,   ar4
 
@@ -2534,6 +2519,22 @@ contains
 
        open(unitnum, file=fname, form='unformatted', action='write',  &
             position=position)
+
+       ! tile_coord_f and the gathered tile data are in the "re-ordered full" (rf) order,
+       ! which follows the processor layout; write tile data in the order of tile_coord.bin
+       ! (ascending tile_id), so the file is the same regardless of the processor layout
+
+       allocate(f2rf_out(N_catf), tile_id_8(N_catf))
+
+       tile_id_8 = int(tile_coord_f(1:N_catf)%tile_id,8)
+
+       do n=1,N_catf
+          f2rf_out(n) = n
+       end do
+
+       call MAPL_Sort(tile_id_8, f2rf_out)
+
+       deallocate(tile_id_8)
 
     end if
 
@@ -3147,8 +3148,8 @@ contains
 
                 ! write into file
 
-                write (unitnum) (     data_h_9km_tile_8(n) , n=1,N_catf)
-                write (unitnum) (     data_v_9km_tile_8(n) , n=1,N_catf)
+                write (unitnum) (     data_h_9km_tile_8(f2rf_out(n)) , n=1,N_catf)
+                write (unitnum) (     data_v_9km_tile_8(f2rf_out(n)) , n=1,N_catf)
 
              else
 
@@ -3167,13 +3168,13 @@ contains
 
                    ! convert to integer before writing to file
 
-                   write (unitnum) (nint(data_h_9km_tile(n)), n=1,N_catf)
-                   write (unitnum) (nint(data_v_9km_tile(n)), n=1,N_catf)
+                   write (unitnum) (nint(data_h_9km_tile(f2rf_out(n))), n=1,N_catf)
+                   write (unitnum) (nint(data_v_9km_tile(f2rf_out(n))), n=1,N_catf)
 
                 else
 
-                   write (unitnum) (     data_h_9km_tile(n) , n=1,N_catf)
-                   write (unitnum) (     data_v_9km_tile(n) , n=1,N_catf)
+                   write (unitnum) (     data_h_9km_tile(f2rf_out(n)) , n=1,N_catf)
+                   write (unitnum) (     data_v_9km_tile(f2rf_out(n)) , n=1,N_catf)
 
                 end if
 
@@ -3290,7 +3291,7 @@ contains
           call l2f_real( N_catl, N_catf, N_catl_vec, low_ind,  &
                tile_mean_l(:,k), tile_data_f)
 
-          if (root_proc) write(unitnum) (tile_data_f(n), n=1,N_catf)
+          if (root_proc) write(unitnum) (tile_data_f(f2rf_out(n)), n=1,N_catf)
 
        end do
 
@@ -3311,7 +3312,7 @@ contains
              call l2f_real( N_catl, N_catf, N_catl_vec, low_ind,  &
                   tile_std_l(:,k), tile_data_f)
 
-             if (root_proc) write(unitnum) (tile_data_f(n), n=1,N_catf)
+             if (root_proc) write(unitnum) (tile_data_f(f2rf_out(n)), n=1,N_catf)
 
           end do
 
@@ -3326,6 +3327,8 @@ contains
     ! close output file
 
     if (root_proc)  close(unitnum,status='keep')
+
+    if (allocated(f2rf_out)) deallocate(f2rf_out)
 
   end subroutine write_smapL4SMaup
 

@@ -1817,6 +1817,13 @@ contains
           ! N_tmp could be zero (if ellipse straddles dateline)
           ! - reichle, 17 Apr 2017
 
+          ! sort tiles by tile_id so that the tile-to-obs aggregation does not
+          ! depend on the (layout-dependent) order of tiles in the local halo domain
+
+          if (N_tmp>1)                                                       &
+               call sort_tiles_in_FOV( N_tmp, tile_coord_lH(ind_tmp(1:N_tmp))%tile_id, &
+               ind_tmp(1:N_tmp), tmp_ndst2(1:N_tmp) )
+
        end if
        
        
@@ -2424,6 +2431,50 @@ contains
     N_fields = k
     
   end subroutine get_obs_pred_comm_helper
+
+  ! *****************************************************************
+
+  subroutine sort_tiles_in_FOV( N_tile, tile_id, tile_num, ndst2 )
+
+    ! sort tile_num (and ndst2) in ascending order of tile_id (insertion sort;
+    ! N_tile is the number of tiles within an obs FOV and therefore small)
+
+    implicit none
+
+    integer,                    intent(in)    :: N_tile
+    integer, dimension(N_tile), intent(in)    :: tile_id
+    integer, dimension(N_tile), intent(inout) :: tile_num
+    real,    dimension(N_tile), intent(inout) :: ndst2
+
+    integer, dimension(N_tile) :: key
+    integer :: i, j, tmp_key, tmp_num
+    real    :: tmp_dst
+
+    key = tile_id
+
+    do i=2,N_tile
+
+       tmp_key = key(i)
+       tmp_num = tile_num(i)
+       tmp_dst = ndst2(i)
+
+       j = i-1
+
+       do while (j>=1)
+          if (key(j)<=tmp_key) exit
+          key(j+1)      = key(j)
+          tile_num(j+1) = tile_num(j)
+          ndst2(j+1)    = ndst2(j)
+          j = j-1
+       end do
+
+       key(j+1)      = tmp_key
+       tile_num(j+1) = tmp_num
+       ndst2(j+1)    = tmp_dst
+
+    end do
+
+  end subroutine sort_tiles_in_FOV
 
   ! *****************************************************************
 
@@ -3261,9 +3312,13 @@ contains
           ! processor i needs tile_data_l from processor j 
           ! if bounding box around tile_data_l(j) overlaps
           ! with bounding box plus halo of processor i
+          !
+          ! use ">=" because the bounding box of processor j has zero width if all
+          ! of its tiles are in a single row or column (e.g., coastal blocks of
+          ! a 2d layout on EASE grids)
           
-          if ( (min(ur_lon,maxlon) - max(ll_lon,minlon))>0.   .and. &
-               (min(ur_lat,maxlat) - max(ll_lat,minlat))>0. )       &
+          if ( (min(ur_lon,maxlon) - max(ll_lon,minlon))>=0.  .and. &
+               (min(ur_lat,maxlat) - max(ll_lat,minlat))>=0. )      &
                need_catl(i,j) = .true.
           
           need_catl(j,i) = need_catl(i,j)
