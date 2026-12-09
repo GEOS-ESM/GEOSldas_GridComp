@@ -965,6 +965,7 @@ contains
 
     character(len=ESMF_MAXSTR), pointer :: gcnames(:)
     type(ESMF_Time) :: ModelTimeCur
+    type(date_time_type) :: cur_date_time
     character(len=ESMF_MAXSTR) :: member_name
     character(len=ESMF_MAXSTR) :: ensid_string
 
@@ -1018,6 +1019,20 @@ contains
        call ESMF_TimePrint(ModelTimeCur, options='string', rc=status)
        VERIFY_(status)
     end if
+
+    ! Write a small, overwritten progress marker ("cap_current") into the scratch/run
+    ! directory whenever the simulated time advances, so a job's progress can be checked
+    ! without waiting for the restart file or parsing the main log.
+    if (IAmRoot) then
+       call esmf2ldas(ModelTimeCur, cur_date_time, rc=status)
+       VERIFY_(status)
+
+       open(19, file='cap_current', action='write', status='replace', form='formatted')
+       write(19,'(i4.4,2i2.2,1x,3i2.2)') cur_date_time%year, cur_date_time%month, cur_date_time%day, &
+                            cur_date_time%hour, cur_date_time%min, cur_date_time%sec
+       close(19)
+
+    endif
 
     !phase 2: initialization ( executed once)
     !adjust mean of perturbed forcing or Progn
