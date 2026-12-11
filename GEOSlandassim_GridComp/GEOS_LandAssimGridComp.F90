@@ -1340,6 +1340,13 @@ contains
     allocate(rf2f(N_catf))
     allocate(f2rf(N_catf))
     
+    ! tile_coord holds all tiles of the forcing locstream (land, plus lake and landice if requested),
+    !   whereas land_nt_local is the number of land tiles.
+    ! Here and below (l2f, f_num, and tile_coord_l passed with N_catl), only the first land_nt_local entries
+    !   are used, which requires that land tiles come first in tile_coord.
+    _ASSERT( count(tcinternal%tile_coord( :             )%typ==MAPL_LAND)==land_nt_local, "LandAssim: number of land tiles in tile_coord does not match land locstream")
+    _ASSERT( all(  tcinternal%tile_coord(1:land_nt_local)%typ==MAPL_LAND)               , "LandAssim: land tiles must come first in tile_coord")
+
     call MPI_AllGATHERV(tcinternal%l2f,  land_nt_local, MPI_INTEGER,              &
          rf2f, N_catl_vec,    low_ind-1,  MPI_INTEGER,  &
          mpicomm,mpierr)
@@ -1358,7 +1365,7 @@ contains
        l2rf(i) = low_ind(myid+1) + i - 1
     end do
     
-    tcwrap%ptr%tile_coord%f_num = l2rf
+    tcwrap%ptr%tile_coord(1:land_nt_local)%f_num = l2rf   ! land tiles only (see above)
     
     ! invert mapping from local to full grid (get f2l from l2f)
     
@@ -1489,6 +1496,7 @@ contains
 
     integer                           :: N_adapt_R
     type(MAPL_LocStream)              :: locstream
+    type(ESMF_Grid)                   :: tile_grid_g_ESMF   ! grid attached to locstream (cube-sphere grid for c3)
 
     integer,              dimension(:),     allocatable :: obs_pert_adapt_param
     real,                 dimension(:,:),   allocatable :: Pert_adapt_R
@@ -1505,7 +1513,9 @@ contains
     type(obs_type),       dimension(:),     pointer     :: Observations_l => null()
 
     logical  :: fresh_incr
+    integer  :: pert_choice
     integer  :: N_obsf,N_obsl
+    
     !! import ensemble forcing
     
     real, pointer :: TA_enavg(:)=>null()
@@ -1580,8 +1590,10 @@ contains
     call ESMF_ClockGetAlarm(clock, 'LandAssim', LandAssimAlarm, rc=status)
     _VERIFY(status)
     
-    call MAPL_GetResource ( MAPL, out_path, Label="OUT_PATH:", DEFAULT="./", RC=STATUS)
-    call MAPL_GetResource ( MAPL, exp_id, Label="EXP_ID:", DEFAULT="exp_id", RC=STATUS)
+    call MAPL_GetResource ( MAPL, out_path,    Label="OUT_PATH:",      DEFAULT="./",     RC=STATUS)
+    call MAPL_GetResource ( MAPL, exp_id,      Label="EXP_ID:",        DEFAULT="exp_id", RC=STATUS)
+    call MAPL_GetResource ( MAPL, pert_choice, Label="PERTURBATIONS:", DEFAULT=0,        RC=STATUS)
+    _VERIFY(STATUS)
     
     ! Get component's internal variable
     call ESMF_UserCompGetInternalState(gc, 'TILE_COORD', tcwrap, status)
@@ -1609,6 +1621,10 @@ contains
     call MAPL_LocStreamGet(locstream, NT_LOCAL=N_catl,rc=status)
     _VERIFY(status)
     
+    ! Get grid associated with tile space (needed to map obs to tiles in cube-sphere tile space)
+    call MAPL_LocStreamGet(locstream, ATTACHEDGRID=tile_grid_g_ESMF, rc=status)
+    _VERIFY(status)
+
     ! Pointers to internals
     !----------------------
 
@@ -1916,10 +1932,11 @@ contains
          trim(out_path), trim(exp_id),                                     &
          met_force, lai, cat_param, mwRTM_param,                           &
          tile_coord_l, tile_coord_rf,                                      &
-         tcinternal%tgrid_g, tcinternal%pgrid_f, tcinternal%pgrid_g,       &
+         tcinternal%tgrid_g, tile_grid_g_ESMF,                             &
+         tcinternal%pgrid_f, tcinternal%pgrid_g,                           &
          N_catl_vec, low_ind, l2rf, rf2l,                                  &
          update_type,                                                      &
-         LandAssimDTstep,                                                  &
+         LandAssimDTstep, pert_choice,                                     &
          xcompact, ycompact, fcsterr_inflation_fac,                        &
          N_obs_param, obs_param, N_obsbias_max,                            &
          out_obslog, out_smapL4SMaup,                                      &
@@ -1927,8 +1944,8 @@ contains
          Pert_rseed, obs_bias,                                             &
          cat_progn_incr, fresh_incr,                                       &
          N_obsf, N_obsl, Observations_l,                                   &
-         ! below  are dummy for now
-         N_adapt_R, obs_pert_adapt_param, Pert_adapt_R)
+         ! below are dummy for now
+         N_adapt_R, obs_pert_adapt_param, Pert_adapt_R )
     
     if (fresh_incr) then
        ! apply EnKF increments (incl. call to catch_calc_soil_moist but not to recompute_diagS())
@@ -1948,16 +1965,17 @@ contains
 
     if (.true.) then  ! replace obsolete check for analysis time with "if true" to keep indents
 
-       call output_ObsFcstAna_wrapper( out_ObsFcstAna,                   &
-            date_time_new, trim(exp_id),                                 &
-            N_obsl, N_obs_param, NUM_ENSEMBLE,                           &
-            N_catl, tile_coord_l,                                        &
-            N_catf, tile_coord_rf, tcinternal%pgrid_g,                   &
-            N_catl_vec, low_ind, rf2l,                                   &
-            update_type, LandAssimDTstep,                                &
-            obs_param,                                                   &
-            met_force, lai,                                              &
-            cat_param, cat_progn, mwRTM_param,                           &
+       call output_ObsFcstAna_wrapper( out_ObsFcstAna, &
+            date_time_new, trim(exp_id),               &
+            N_obsl, N_obs_param, NUM_ENSEMBLE,         &
+            N_catl, tile_coord_l,                      &
+            N_catf, tile_coord_rf,                     &
+            tcinternal%tgrid_g, tcinternal%pgrid_g,    &  ! tcinternal%pgrid_g => tiles2obsFOV_grid_g
+            N_catl_vec, low_ind, rf2l,                 &
+            update_type, LandAssimDTstep,              &
+            obs_param,                                 &
+            met_force, lai,                            &
+            cat_param, cat_progn, mwRTM_param,         &
             Observations_l, rf2f=rf2f )
        
        do ii = 1, N_catl

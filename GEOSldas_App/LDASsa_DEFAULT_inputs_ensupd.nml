@@ -1124,7 +1124,7 @@ obs_param_nml(21)%varname        = 'Tb'
 obs_param_nml(21)%units          = 'K'
 obs_param_nml(21)%fcstvarname    = 'NULL'                                                                                            ! do not edit!
 obs_param_nml(21)%fcstunits      = 'NULL'                                                                                            ! do not edit!
-obs_param_nml(21)%path           = '/discover/nobackup/projects/gmao/smap/SMAP_Nature/SMOS/EASEv2/ESA/SMOS_M36_SCLF1C_fit_nosky_noatm_v724_ESA_v102/SMOS_fit_poly2/'
+obs_param_nml(21)%path           = '/discover/nobackup/dao_ops/input/reanalysis/land/SMOS/SMOS_M36_SCLF1C_fit_nosky_noatm_v724_ESA_v102/SMOS_fit_poly2/'
 obs_param_nml(21)%name           = ''
 obs_param_nml(21)%maskpath       = ''
 obs_param_nml(21)%maskname       = ''
@@ -1164,7 +1164,7 @@ obs_param_nml(22)%varname        = 'Tb'
 obs_param_nml(22)%units          = 'K'
 obs_param_nml(22)%fcstvarname    = 'NULL'                                                                                            ! do not edit!
 obs_param_nml(22)%fcstunits      = 'NULL'                                                                                            ! do not edit!
-obs_param_nml(22)%path           = '/discover/nobackup/projects/gmao/smap/SMAP_Nature/SMOS/EASEv2/ESA/SMOS_M36_SCLF1C_fit_nosky_noatm_v724_ESA_v102/SMOS_fit_poly2/'
+obs_param_nml(22)%path           = '/discover/nobackup/dao_ops/input/reanalysis/land/SMOS/SMOS_M36_SCLF1C_fit_nosky_noatm_v724_ESA_v102/SMOS_fit_poly2/'
 obs_param_nml(22)%name           = ''
 obs_param_nml(22)%maskpath       = ''
 obs_param_nml(22)%maskname       = ''
@@ -1204,7 +1204,7 @@ obs_param_nml(23)%varname        = 'Tb'
 obs_param_nml(23)%units          = 'K'
 obs_param_nml(23)%fcstvarname    = 'NULL'                                                                                            ! do not edit!
 obs_param_nml(23)%fcstunits      = 'NULL'                                                                                            ! do not edit!
-obs_param_nml(23)%path           = '/discover/nobackup/projects/gmao/smap/SMAP_Nature/SMOS/EASEv2/ESA/SMOS_M36_SCLF1C_fit_nosky_noatm_v724_ESA_v102/SMOS_fit_poly2/'
+obs_param_nml(23)%path           = '/discover/nobackup/dao_ops/input/reanalysis/land/SMOS/SMOS_M36_SCLF1C_fit_nosky_noatm_v724_ESA_v102/SMOS_fit_poly2/'
 obs_param_nml(23)%name           = ''
 obs_param_nml(23)%maskpath       = ''
 obs_param_nml(23)%maskname       = ''
@@ -1244,7 +1244,7 @@ obs_param_nml(24)%varname        = 'Tb'
 obs_param_nml(24)%units          = 'K'
 obs_param_nml(24)%fcstvarname    = 'NULL'                                                                                            ! do not edit!
 obs_param_nml(24)%fcstunits      = 'NULL'                                                                                            ! do not edit!
-obs_param_nml(24)%path           = '/discover/nobackup/projects/gmao/smap/SMAP_Nature/SMOS/EASEv2/ESA/SMOS_M36_SCLF1C_fit_nosky_noatm_v724_ESA_v102/SMOS_fit_poly2/'
+obs_param_nml(24)%path           = '/discover/nobackup/dao_ops/input/reanalysis/land/SMOS/SMOS_M36_SCLF1C_fit_nosky_noatm_v724_ESA_v102/SMOS_fit_poly2/'
 obs_param_nml(24)%name           = ''
 obs_param_nml(24)%maskpath       = ''
 obs_param_nml(24)%maskname       = ''
@@ -2419,7 +2419,7 @@ obs_param_nml(52)%varname        = 'asnow'
 obs_param_nml(52)%units          = 'm2 m-2'
 obs_param_nml(52)%fcstvarname    = 'NULL'                                                                                            ! do not edit!
 obs_param_nml(52)%fcstunits      = 'NULL'                                                                                            ! do not edit!
-obs_param_nml(52)%path           = '/discover/nobackup/projects/S2SHMA/MODIS/MYD10C1_V61/'
+obs_param_nml(52)%path           = '/discover/nobackup/dao_ops/input/reanalysis/land/MODIS/MYD10C1_V61/'
 obs_param_nml(52)%name           = 'MYD10C1.Ayyyyddd.061.hdf'
 obs_param_nml(52)%maskpath       = ''
 obs_param_nml(52)%maskname       = ''
@@ -2462,7 +2462,7 @@ obs_param_nml(53)%varname        = 'asnow'
 obs_param_nml(53)%units          = 'm2 m-2'
 obs_param_nml(53)%fcstvarname    = 'NULL'                                                                                            ! do not edit!
 obs_param_nml(53)%fcstunits      = 'NULL'                                                                                            ! do not edit!
-obs_param_nml(53)%path           = '/discover/nobackup/projects/S2SHMA/MODIS/MOD10C1_V61/'	
+obs_param_nml(53)%path           = '/discover/nobackup/dao_ops/input/reanalysis/land/MODIS/MOD10C1_V61/'	
 obs_param_nml(53)%name           = 'MOD10C1.Ayyyyddd.061.hdf'
 obs_param_nml(53)%maskpath       = ''
 obs_param_nml(53)%maskname       = ''
@@ -2503,7 +2503,7 @@ obs_param_nml(54)%varname        = 'sfmc'
 obs_param_nml(54)%units          = 'm3 m-3'
 obs_param_nml(54)%fcstvarname    = 'NULL'                                                                                            ! do not edit!
 obs_param_nml(54)%fcstunits      = 'NULL'                                                                                            ! do not edit!
-obs_param_nml(54)%path           = '/discover/nobackup/projects/gmao/smap/SMAP_Nature/CYGNSS/'
+obs_param_nml(54)%path           = '/discover/nobackup/dao_ops/input/reanalysis/land/CYGNSS/C2927902887-POCLOUD/'
 obs_param_nml(54)%name           = ''
 obs_param_nml(54)%maskpath       = ''
 obs_param_nml(54)%maskname       = ''
@@ -2511,7 +2511,7 @@ obs_param_nml(54)%scalepath      = ''
 obs_param_nml(54)%scalename      = ''
 obs_param_nml(54)%flistpath      = ''
 obs_param_nml(54)%flistname      = ''
-obs_param_nml(54)%errstd         = 0.04
+obs_param_nml(54)%errstd         = 0.05
 obs_param_nml(54)%std_normal_max = 2.5
 obs_param_nml(54)%zeromean       = .true.
 obs_param_nml(54)%coarsen_pert   = .true.
@@ -2596,7 +2596,7 @@ obs_param_nml(56)%varname        = 'sfds'
 obs_param_nml(56)%units          = '%'
 obs_param_nml(56)%fcstvarname    = 'NULL'                                                                                            ! do not edit!
 obs_param_nml(56)%fcstunits      = 'NULL'                                                                                            ! do not edit!
-obs_param_nml(56)%path           = '/discover/nobackup/projects/land_da/ASCAT_SSM_CDR/H121/metop_a/'
+obs_param_nml(56)%path           = '/discover/nobackup/dao_ops/input/reanalysis/land/ASCAT/metop_a/'
 obs_param_nml(56)%name           = ''
 obs_param_nml(56)%maskpath       = ''
 obs_param_nml(56)%maskname       = ''
@@ -2639,7 +2639,7 @@ obs_param_nml(57)%varname        = 'sfds'
 obs_param_nml(57)%units          = '%'
 obs_param_nml(57)%fcstvarname    = 'NULL'                                                                                            ! do not edit!
 obs_param_nml(57)%fcstunits      = 'NULL'                                                                                            ! do not edit!
-obs_param_nml(57)%path           = '/discover/nobackup/projects/land_da/ASCAT_SSM_CDR/H121_H139/metop_b/'
+obs_param_nml(57)%path           = '/discover/nobackup/dao_ops/input/reanalysis/land/ASCAT/metop_b/'
 obs_param_nml(57)%name           = ''
 obs_param_nml(57)%maskpath       = ''
 obs_param_nml(57)%maskname       = ''
@@ -2682,7 +2682,7 @@ obs_param_nml(58)%varname        = 'sfds'
 obs_param_nml(58)%units          = '%'
 obs_param_nml(58)%fcstvarname    = 'NULL'                                                                                            ! do not edit!
 obs_param_nml(58)%fcstunits      = 'NULL'                                                                                            ! do not edit!
-obs_param_nml(58)%path           = '/discover/nobackup/projects/land_da/ASCAT_SSM_CDR/H121_H139/metop_c/'
+obs_param_nml(58)%path           = '/discover/nobackup/dao_ops/input/reanalysis/land/ASCAT/metop_c/'
 obs_param_nml(58)%name           = ''
 obs_param_nml(58)%maskpath       = ''
 obs_param_nml(58)%maskname       = ''
@@ -2698,19 +2698,21 @@ obs_param_nml(58)%xcorr          = 0.2
 obs_param_nml(58)%ycorr          = 0.2
 obs_param_nml(58)%adapt          = 0
 
-! --------------------------------------------------------------------------------------------------------------
+! --------------------------------------------------------------------
 !
-!  59 = CYGNSS_L1_DDM3X5_CROP_SCALAR
+!  59 = VIIRS/JPSS1 snow cover area fraction (SCF)
 !
-! Preprocessed CYGNSS Level 1 local DDM-crop scalar coefficient product.
+! VJ110C1.*.002.*h5: VIIRS/JPSS1 Snow Cover Daily L3 Global  0.05deg CMG, daytime (13:30 local) ascending overpass, version 2
+!
+! for rule-based snow cover analysis (no obs error/pert specs)
 
-obs_param_nml(59)%descr          = 'CYGNSS_L1_DDM3X5_CROP_SCALAR'
-obs_param_nml(59)%orbit          = 3
+obs_param_nml(59)%descr          = 'VJ110C1'
+obs_param_nml(59)%orbit          = 1
 obs_param_nml(59)%pol            = 0
 obs_param_nml(59)%N_ang          = 0
-obs_param_nml(59)%freq           = 1.57542e9
-obs_param_nml(59)%FOV            = 100.
-obs_param_nml(59)%FOV_units      = 'km'
+obs_param_nml(59)%freq           = 0.
+obs_param_nml(59)%FOV            = 0.
+obs_param_nml(59)%FOV_units      = 'deg'
 obs_param_nml(59)%assim          = .false.
 obs_param_nml(59)%scale          = .false.
 obs_param_nml(59)%getinnov       = .false.
@@ -2719,28 +2721,154 @@ obs_param_nml(59)%bias_Npar      = 0
 obs_param_nml(59)%bias_trel      = 864000
 obs_param_nml(59)%bias_tcut      = 432000
 obs_param_nml(59)%nodata         = -9999.
-obs_param_nml(59)%varname        = 'cygl1scal'
-obs_param_nml(59)%units          = 'dB'
+obs_param_nml(59)%varname        = 'asnow'
+obs_param_nml(59)%units          = 'm2 m-2'
 obs_param_nml(59)%fcstvarname    = 'NULL'                                                                                            ! do not edit!
 obs_param_nml(59)%fcstunits      = 'NULL'                                                                                            ! do not edit!
-obs_param_nml(59)%path           = ''
-obs_param_nml(59)%name           = ''
+obs_param_nml(59)%path           = '/discover/nobackup/dao_ops/input/reanalysis/land/VIIRS/VJ110C1/'
+obs_param_nml(59)%name           = 'VJ110C1.Ayyyyddd.002.h5'
 obs_param_nml(59)%maskpath       = ''
 obs_param_nml(59)%maskname       = ''
 obs_param_nml(59)%scalepath      = ''
 obs_param_nml(59)%scalename      = ''
 obs_param_nml(59)%flistpath      = ''
 obs_param_nml(59)%flistname      = ''
-obs_param_nml(59)%errstd         = 3.
-obs_param_nml(59)%std_normal_max = 2.5
-obs_param_nml(59)%zeromean       = .true.
-obs_param_nml(59)%coarsen_pert   = .true.
-obs_param_nml(59)%xcorr          = 0.25
-obs_param_nml(59)%ycorr          = 0.25
+obs_param_nml(59)%errstd         = -9999.
+obs_param_nml(59)%std_normal_max = -9999.
+obs_param_nml(59)%zeromean       = .false.
+obs_param_nml(59)%coarsen_pert   = .false.
+obs_param_nml(59)%xcorr          = 0.
+obs_param_nml(59)%ycorr          = 0.
 obs_param_nml(59)%adapt          = 0
 
 ! --------------------------------------------------------------------
+!
+!  60 = VIIRS/JPSS2 snow cover area fraction (SCF)
+!
+! VJ210C1.*.002.*h5: VIIRS/JPSS2 Snow Cover Daily L3 Global  0.05deg CMG, daytime (13:30 local) ascending overpass, version 2
+!
+! for rule-based snow cover analysis (no obs error/pert specs)
 
+obs_param_nml(60)%descr          = 'VJ210C1'
+obs_param_nml(60)%orbit          = 1
+obs_param_nml(60)%pol            = 0
+obs_param_nml(60)%N_ang          = 0
+obs_param_nml(60)%freq           = 0.
+obs_param_nml(60)%FOV            = 0.
+obs_param_nml(60)%FOV_units      = 'deg'
+obs_param_nml(60)%assim          = .false.
+obs_param_nml(60)%scale          = .false.
+obs_param_nml(60)%getinnov       = .false.
+obs_param_nml(60)%RTM_ID         = 0
+obs_param_nml(60)%bias_Npar      = 0
+obs_param_nml(60)%bias_trel      = 864000
+obs_param_nml(60)%bias_tcut      = 432000
+obs_param_nml(60)%nodata         = -9999.
+obs_param_nml(60)%varname        = 'asnow'
+obs_param_nml(60)%units          = 'm2 m-2'
+obs_param_nml(60)%fcstvarname    = 'NULL'                                                                                            ! do not edit!
+obs_param_nml(60)%fcstunits      = 'NULL'                                                                                            ! do not edit!
+obs_param_nml(60)%path           = '/discover/nobackup/dao_ops/input/reanalysis/land/VIIRS/VJ210C1/'
+obs_param_nml(60)%name           = 'VJ210C1.Ayyyyddd.002.h5'
+obs_param_nml(60)%maskpath       = ''
+obs_param_nml(60)%maskname       = ''
+obs_param_nml(60)%scalepath      = ''
+obs_param_nml(60)%scalename      = ''
+obs_param_nml(60)%flistpath      = ''
+obs_param_nml(60)%flistname      = ''
+obs_param_nml(60)%errstd         = -9999.
+obs_param_nml(60)%std_normal_max = -9999.
+obs_param_nml(60)%zeromean       = .false.
+obs_param_nml(60)%coarsen_pert   = .false.
+obs_param_nml(60)%xcorr          = 0.
+obs_param_nml(60)%ycorr          = 0.
+obs_param_nml(60)%adapt          = 0
+
+! --------------------------------------------------------------------
+!
+!  61 = VIIRS/S-NPP snow cover area fraction (SCF)
+!
+! VNP10C1.*.002.*h5: VIIRS/S-NPP Snow Cover Daily L3 Global  0.05deg CMG, daytime (13:30 local) ascending overpass, version 2
+!
+! for rule-based snow cover analysis (no obs error/pert specs)
+
+obs_param_nml(61)%descr          = 'VNP10C1'
+obs_param_nml(61)%orbit          = 1
+obs_param_nml(61)%pol            = 0
+obs_param_nml(61)%N_ang          = 0
+obs_param_nml(61)%freq           = 0.
+obs_param_nml(61)%FOV            = 0.
+obs_param_nml(61)%FOV_units      = 'deg'
+obs_param_nml(61)%assim          = .false.
+obs_param_nml(61)%scale          = .false.
+obs_param_nml(61)%getinnov       = .false.
+obs_param_nml(61)%RTM_ID         = 0
+obs_param_nml(61)%bias_Npar      = 0
+obs_param_nml(61)%bias_trel      = 864000
+obs_param_nml(61)%bias_tcut      = 432000
+obs_param_nml(61)%nodata         = -9999.
+obs_param_nml(61)%varname        = 'asnow'
+obs_param_nml(61)%units          = 'm2 m-2'
+obs_param_nml(61)%fcstvarname    = 'NULL'                                                                                            ! do not edit!
+obs_param_nml(61)%fcstunits      = 'NULL'                                                                                            ! do not edit!
+obs_param_nml(61)%path           = '/discover/nobackup/dao_ops/input/reanalysis/land/VIIRS/VNP10C1/'
+obs_param_nml(61)%name           = 'VNP10C1.Ayyyyddd.002.h5'
+obs_param_nml(61)%maskpath       = ''
+obs_param_nml(61)%maskname       = ''
+obs_param_nml(61)%scalepath      = ''
+obs_param_nml(61)%scalename      = ''
+obs_param_nml(61)%flistpath      = ''
+obs_param_nml(61)%flistname      = ''
+obs_param_nml(61)%errstd         = -9999.
+obs_param_nml(61)%std_normal_max = -9999.
+obs_param_nml(61)%zeromean       = .false.
+obs_param_nml(61)%coarsen_pert   = .false.
+obs_param_nml(61)%xcorr          = 0.
+obs_param_nml(61)%ycorr          = 0.
+obs_param_nml(61)%adapt          = 0
+
+! --------------------------------------------------------------------------------------------------------------
+!
+!  62 = CYGNSS_L1_DDM3X5_CROP_SCALAR
+!
+! Preprocessed CYGNSS Level 1 local DDM-crop scalar coefficient product.
+
+obs_param_nml(62)%descr          = 'CYGNSS_L1_DDM3X5_CROP_SCALAR'
+obs_param_nml(62)%orbit          = 3
+obs_param_nml(62)%pol            = 0
+obs_param_nml(62)%N_ang          = 0
+obs_param_nml(62)%freq           = 1.57542e9
+obs_param_nml(62)%FOV            = 100.
+obs_param_nml(62)%FOV_units      = 'km'
+obs_param_nml(62)%assim          = .false.
+obs_param_nml(62)%scale          = .false.
+obs_param_nml(62)%getinnov       = .false.
+obs_param_nml(62)%RTM_ID         = 0
+obs_param_nml(62)%bias_Npar      = 0
+obs_param_nml(62)%bias_trel      = 864000
+obs_param_nml(62)%bias_tcut      = 432000
+obs_param_nml(62)%nodata         = -9999.
+obs_param_nml(62)%varname        = 'cygl1scal'
+obs_param_nml(62)%units          = 'dB'
+obs_param_nml(62)%fcstvarname    = 'NULL'                                                                                            ! do not edit!
+obs_param_nml(62)%fcstunits      = 'NULL'                                                                                            ! do not edit!
+obs_param_nml(62)%path           = ''
+obs_param_nml(62)%name           = ''
+obs_param_nml(62)%maskpath       = ''
+obs_param_nml(62)%maskname       = ''
+obs_param_nml(62)%scalepath      = ''
+obs_param_nml(62)%scalename      = ''
+obs_param_nml(62)%flistpath      = ''
+obs_param_nml(62)%flistname      = ''
+obs_param_nml(62)%errstd         = 3.
+obs_param_nml(62)%std_normal_max = 2.5
+obs_param_nml(62)%zeromean       = .true.
+obs_param_nml(62)%coarsen_pert   = .true.
+obs_param_nml(62)%xcorr          = 0.25
+obs_param_nml(62)%ycorr          = 0.25
+obs_param_nml(62)%adapt          = 0
+
+! --------------------------------------------------------------------
 
 /
 

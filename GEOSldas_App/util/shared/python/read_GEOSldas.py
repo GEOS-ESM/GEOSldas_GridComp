@@ -7,6 +7,7 @@
 #   - read_ObsFcstAna()
 #   - read_ObsFcstAna_nc4()
 #   - read_catparam()
+#   - read_obslog()
 
 import struct
 import os
@@ -17,6 +18,7 @@ import numpy as np
 # reader for GEOSldas obsparam file (ASCII)
 
 def read_obs_param(fname):
+    # string fields are quoted with ' or " (quotes are removed)
     print(f"Reading {fname}")
 
     with open(fname, 'r') as fid:
@@ -25,7 +27,7 @@ def read_obs_param(fname):
         obs_param = []
         for _ in range(N_obs_param):
             param = {}
-            param['descr']          =       fid.readline().strip().strip('"')
+            param['descr']          =       fid.readline().strip().strip('"\'')
             param['species']        = float(fid.readline().strip())
             param['orbit']          = float(fid.readline().strip())
             param['pol']            = float(fid.readline().strip())
@@ -36,7 +38,7 @@ def read_obs_param(fname):
 
             param['freq']           = float(fid.readline().strip())
             param['FOV']            = float(fid.readline().strip())
-            param['FOV_units']      =       fid.readline().strip().strip('"')
+            param['FOV_units']      =       fid.readline().strip().strip('"\'')
             param['assim']          =       fid.readline().strip()
             param['scale']          =       fid.readline().strip()
             param['getinnov']       =       fid.readline().strip()
@@ -45,18 +47,18 @@ def read_obs_param(fname):
             param['bias_trel']      = float(fid.readline().strip())
             param['bias_tcut']      = float(fid.readline().strip())
             param['nodata']         = float(fid.readline().strip())
-            param['varname']        =       fid.readline().strip().strip('"')
-            param['units']          =       fid.readline().strip().strip('"')
-            param['fcstvarname']    =       fid.readline().strip().strip('"')
-            param['fcstunits']      =       fid.readline().strip().strip('"')
-            param['path']           =       fid.readline().strip().strip('"')
-            param['name']           =       fid.readline().strip().strip('"')
-            param['maskpath']       =       fid.readline().strip().strip('"')
-            param['maskname']       =       fid.readline().strip().strip('"')
-            param['scalepath']      =       fid.readline().strip().strip('"')
-            param['scalename']      =       fid.readline().strip().strip('"')
-            param['flistpath']      =       fid.readline().strip().strip('"')
-            param['flistname']      =       fid.readline().strip().strip('"')
+            param['varname']        =       fid.readline().strip().strip('"\'')
+            param['units']          =       fid.readline().strip().strip('"\'')
+            param['fcstvarname']    =       fid.readline().strip().strip('"\'')
+            param['fcstunits']      =       fid.readline().strip().strip('"\'')
+            param['path']           =       fid.readline().strip().strip('"\'')
+            param['name']           =       fid.readline().strip().strip('"\'')
+            param['maskpath']       =       fid.readline().strip().strip('"\'')
+            param['maskname']       =       fid.readline().strip().strip('"\'')
+            param['scalepath']      =       fid.readline().strip().strip('"\'')
+            param['scalename']      =       fid.readline().strip().strip('"\'')
+            param['flistpath']      =       fid.readline().strip().strip('"\'')
+            param['flistname']      =       fid.readline().strip().strip('"\'')
             param['errstd']         = float(fid.readline().strip())
             param['std_normal_max'] = float(fid.readline().strip())
             param['zeromean']       =       fid.readline().strip()
@@ -141,7 +143,7 @@ def read_tilegrids(fname):
             tile_grid = {}
             
             fortran_tag           = struct.unpack(f'{machfmt}i', ifp.read(4))[0]
-            tile_grid['gridtype'] = ifp.read(40).decode('ascii').strip('\x00')
+            tile_grid['gridtype'] = ifp.read(40).decode('ascii').strip('\x00 ')
             tile_grid['ind_base'] = struct.unpack(f'{machfmt}i', ifp.read(4))[0]
             tile_grid['i_dir']    = struct.unpack(f'{machfmt}i', ifp.read(4))[0]
             tile_grid['j_dir']    = struct.unpack(f'{machfmt}i', ifp.read(4))[0]
@@ -279,6 +281,7 @@ def read_ObsFcstAna(fname, isLDASsa=False):
             fortran_tag = struct.unpack(f'{machfmt}i', ifp.read(4))[0]
 
             # No-data check
+            obs_obs[    obs_obs     == nodata] = np.nan
             obs_obsvar[ obs_obsvar  == nodata] = np.nan
             obs_fcst[   obs_fcst    == nodata] = np.nan
             obs_fcstvar[obs_fcstvar == nodata] = np.nan
@@ -375,6 +378,7 @@ def read_ObsFcstAna_nc4(fname):
                     fill_value = getattr(var, '_FillValue', None)
                     if fill_value is not None:
                         data[data == fill_value] = np.nan
+                    data[data == nodata] = np.nan
 
                 return data
 
@@ -383,7 +387,7 @@ def read_ObsFcstAna_nc4(fname):
             obs_tilenum = get_int('tilenum')
             obs_lon     = get_float('lon', mask_nodata=False)
             obs_lat     = get_float('lat', mask_nodata=False)
-            obs_obs     = get_float('obs', mask_nodata=False)
+            obs_obs     = get_float('obs')
             obs_obsvar  = get_float('obsvar')
             obs_fcst    = get_float('fcst')
             obs_fcstvar = get_float('fcstvar')
@@ -735,6 +739,60 @@ def read_catparam(fname, N_tile, isLDASsa=0):
         raise ValueError('read_catparam: something wrong with file size or format')
     
     return cat_param, cat_param_units
+
+# ----------------------------------------------------------------------------
+#
+# reader for GEOSldas obslog file (ASCII, comma-separated values)
+#
+# Python version of read_obslog.m.  Skips the three header lines and checks that
+# the last line is "EOF".  A file name in double quotes may contain commas
+# (e.g., H SAF file names); "" within quotes is read as ".
+
+def read_obslog(fname):
+
+    import csv
+
+    print(f"reading from {fname}")
+
+    # keep line ends (newline=''), so that a quoted file name may contain a line break
+
+    with open(fname, 'r', newline='') as fid:
+        lines = fid.readlines()
+
+    if len(lines) < 4 or lines[-1].strip() != 'EOF':
+        raise ValueError(f"read_obslog(): ERROR reading data from {fname}")
+
+    # strict: a quote that is not closed is an error (instead of absorbing the following rows)
+
+    try:
+        rows = list(csv.reader(lines[3:-1], skipinitialspace=True, strict=True))
+    except csv.Error as err:
+        raise ValueError(f"read_obslog(): ERROR reading data from {fname}: {err}")
+
+    ana_time      = []
+    obs_descr     = []
+    read_obs_subr = []
+    N_obs_read    = []
+    obs_fname     = []
+
+    for row in rows:
+
+        if len(row) != 5:
+            raise ValueError(f"read_obslog(): ERROR reading data from {fname}: {row}")
+
+        ana_time.append(     row[0].strip())
+        obs_descr.append(    row[1].strip())
+        read_obs_subr.append(row[2].strip())
+        N_obs_read.append(   int(row[3]))
+        obs_fname.append(    row[4])
+
+    print("done reading file")
+
+    return {'ana_time'     : ana_time,
+            'obs_descr'    : obs_descr,
+            'read_obs_subr': read_obs_subr,
+            'N_obs_read'   : np.array(N_obs_read, dtype=int),
+            'obs_fname'    : obs_fname}
 
 
 
