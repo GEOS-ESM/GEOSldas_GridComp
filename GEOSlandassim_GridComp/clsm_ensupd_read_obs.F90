@@ -11036,7 +11036,8 @@ contains
     case ('CYGNSS_L1_DDM3X5_CROP_SCALAR')
 
        call read_obs_cygnss_l1_scalar(                                &
-            date_time, dtstep_assim, N_catd, tile_coord, tile_grid_d, &
+            date_time, dtstep_assim, N_catf, tile_coord_f,            &
+            obs2tile_grid_f,                                          &
             this_obs_param,                                           &
             found_obs, tmp_obs, tmp_std_obs, tmp_lon, tmp_lat,        &
             tmp_time)
@@ -11047,8 +11048,8 @@ contains
 
           scaled_obs = .true.
 
-          call scale_obs_cygl1scal_zscore( N_catd, tile_coord,        &
-               tile_grid_d, date_time, this_obs_param,                &
+          call scale_obs_cygl1scal_zscore( N_catf, tile_coord_f,      &
+               obs2tile_grid_f, date_time, this_obs_param,            &
                tmp_obs, tmp_std_obs )
 
        end if
