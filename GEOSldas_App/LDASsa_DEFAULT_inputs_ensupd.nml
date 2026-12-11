@@ -2832,6 +2832,11 @@ obs_param_nml(61)%adapt          = 0
 !  62 = CYGNSS_L1_DDM3X5_CROP_SCALAR
 !
 ! Preprocessed CYGNSS Level 1 local DDM-crop scalar coefficient product.
+!
+! Scaling (scale = .true.): scalepath/scalename.nc4 holds owner-tile pentad statistics.
+!   scalename = 'ScZS_<name>' : scale mean and std-dev (zscore); file <name>.nc4
+!   scalename = 'ScMO_<name>' : scale mean only; file <name>.nc4
+!   scalename = '<name>'      : same as 'ScZS_<name>'
 
 obs_param_nml(62)%descr          = 'CYGNSS_L1_DDM3X5_CROP_SCALAR'
 obs_param_nml(62)%orbit          = 3

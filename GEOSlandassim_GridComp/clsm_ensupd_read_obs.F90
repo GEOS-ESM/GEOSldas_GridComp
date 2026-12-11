@@ -11935,8 +11935,19 @@ contains
   subroutine scale_obs_cygl1scal_zscore( N_catd, tile_coord, tile_grid_d, &
        date_time, this_obs_param, tmp_obs, tmp_std_obs )
 
-    ! scale CYGNSS L1 scalar observations to model cygl1scal climatology via
-    ! standard-normal-deviate (zscore) scaling using owner-tile pentad stats
+    ! scale CYGNSS L1 scalar observations to model cygl1scal climatology using
+    ! owner-tile pentad stats, either via standard-normal-deviate (zscore) scaling
+    ! or via mean-only scaling.
+    !
+    ! The type of scaling is determined by the first 5 characters of the nml input
+    ! "this_obs_param%scalename" (same convention as in scale_obs_Tb_zscore()):
+    !
+    !  'ScZS_' : Scale using ZScore (mean and std-dev)
+    !  'ScMO_' : Scale using Mean Only (obs error std-dev is not scaled)
+    !
+    ! These first 5 characters are NOT part of the name of the scaling file.
+    ! If scalename has neither prefix, z-score scaling is used and scalename is
+    ! the name of the scaling file (original behavior).
     !
     ! Scaling parameters are read from a NetCDF file with schema_version = 1.0.
     ! The file is a dense global EASEv2_M36 owner grid, even for cropped
@@ -12008,7 +12019,9 @@ contains
     integer :: N_reject_bounds, N_reject_NaN, N_reject_nodata
     integer :: N_reject_std, N_reject_N_data, N_reject_minmax
 
-    logical :: file_exists
+    logical :: file_exists, scale_mean_only
+
+    character(80) :: tmpstring80
 
     real :: tmpreal, obs_tol, std_epsilon, ndata_min
 
@@ -12024,11 +12037,29 @@ contains
 
     ! Read scaling parameters from file
 
+    ! determine whether to scale mean and std-dev or mean only
+
+    tmpstring80     = this_obs_param%scalename
+    scale_mean_only = .false.
+
+    if     (tmpstring80(1:5)=='ScZS_') then
+
+       tmpstring80 = tmpstring80(6:80)
+
+    elseif (tmpstring80(1:5)=='ScMO_') then
+
+       scale_mean_only = .true.
+       tmpstring80     = tmpstring80(6:80)
+
+    end if
+
     fname = trim(this_obs_param%scalepath) // '/' // &
-         trim(this_obs_param%scalename) // '.nc4'
+         trim(tmpstring80) // '.nc4'
 
     if (logit) write (logunit,*)        'scaling obs species ', this_obs_param%species, ':'
     if (logit) write (logunit,'(400A)') '  reading ', trim(fname)
+    if (logit .and. scale_mean_only)       write (logunit,*) '  scaling mean only'
+    if (logit .and. .not. scale_mean_only) write (logunit,*) '  scaling mean and std-dev (zscore)'
 
     inquire(file=fname, exist=file_exists)
 
@@ -12209,8 +12240,9 @@ contains
              tmp_std_obs(i) = this_obs_param%nodata
              N_reject_nodata = N_reject_nodata + 1
 
-          elseif ( sclprm_std_obs(ii, jj) <= std_epsilon .or. &
-                   sclprm_std_mod(ii, jj) <= std_epsilon ) then
+          elseif ( (.not. scale_mean_only) .and.                          &
+                   ( sclprm_std_obs(ii, jj) <= std_epsilon .or.           &
+                     sclprm_std_mod(ii, jj) <= std_epsilon ) ) then
 
              tmp_obs(i) = this_obs_param%nodata
              tmp_std_obs(i) = this_obs_param%nodata
@@ -12230,15 +12262,28 @@ contains
 
           else
 
-             tmpreal = sclprm_std_mod(ii, jj)/sclprm_std_obs(ii, jj)
+             if (scale_mean_only) then
 
-             tmp_obs(i) = sclprm_mean_mod(ii, jj)                         &
-                  + tmpreal*(tmp_obs(i)-sclprm_mean_obs(ii, jj))
+                ! adjust mean only (obs error std-dev is not scaled)
+
+                tmp_obs(i) = tmp_obs(i)                                   &
+                     - sclprm_mean_obs(ii, jj) + sclprm_mean_mod(ii, jj)
+
+             else
+
+                tmpreal = sclprm_std_mod(ii, jj)/sclprm_std_obs(ii, jj)
+
+                tmp_obs(i) = sclprm_mean_mod(ii, jj)                      &
+                     + tmpreal*(tmp_obs(i)-sclprm_mean_obs(ii, jj))
+
+                tmp_std_obs(i) = tmpreal*tmp_std_obs(i)
+
+             end if
+
+             ! limit scaled obs to range of model values (zscore and mean only)
 
              tmp_obs(i) = max(sclprm_min_mod(ii, jj),                     &
                   min(sclprm_max_mod(ii, jj), tmp_obs(i)))
-
-             tmp_std_obs(i) = tmpreal*tmp_std_obs(i)
              N_scaled = N_scaled + 1
 
           end if
