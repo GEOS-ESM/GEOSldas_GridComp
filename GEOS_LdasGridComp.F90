@@ -782,16 +782,44 @@ contains
       tcinternal%tile_coord = tile_coord_f(tcinternal%l2f)
     end block
     
-    do i = 0, numprocs-1
-       if( i == myid) then
-          open(10,file= trim(decomf), action='write',position='append')
-          do j = 1, local_nt
-             write(10,*) local_id(j), myid
-          enddo
-          close(10)
-       endif
-       call MPI_Barrier(mpicomm,mpierr)
-    enddo
+    ! write the domain decomposition file: gather local tile IDs on root and
+    ! write (in order of processes) from root
+    block
+      integer, allocatable :: nt_vec(:), displs(:), id_all(:)
+      character(len=25), allocatable :: lines(:)
+      allocate(nt_vec(numprocs), displs(numprocs))
+      call MPI_Gather(local_nt, 1, MPI_INTEGER, nt_vec, 1, MPI_INTEGER, 0, mpicomm, mpierr)
+      if (IamRoot) then
+         displs(1) = 0
+         do i = 2, numprocs
+            displs(i) = displs(i-1) + nt_vec(i-1)
+         enddo
+         allocate(id_all(sum(nt_vec)))
+      else
+         allocate(id_all(0))
+      endif
+      call MPI_Gatherv(local_id, local_nt, MPI_INTEGER, id_all, nt_vec, displs, MPI_INTEGER, &
+           0, mpicomm, mpierr)
+      if (IamRoot) then
+         ! assemble the lines of each process in memory and write them with a single
+         ! (stream) write, which is much faster than one record per tile;
+         ! format '(2I12)' plus newline reproduces the list-directed output used previously
+         open(10,file= trim(decomf), action='write', position='append', access='stream', &
+              form='unformatted', status='old')
+         do i = 0, numprocs-1
+            if (nt_vec(i+1) == 0) cycle
+            allocate(lines(nt_vec(i+1)))
+            do j = 1, nt_vec(i+1)
+               write(lines(j)(1:24),'(2I12)') id_all(displs(i+1)+j), i
+               lines(j)(25:25) = achar(10)
+            enddo
+            write(10) lines
+            deallocate(lines)
+         enddo
+         close(10)
+      endif
+      deallocate(nt_vec, displs, id_all)
+    end block
 
     allocate(tcinternal%tile_coord_f,source = tile_coord_f)
 

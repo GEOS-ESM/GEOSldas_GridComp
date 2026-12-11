@@ -51,6 +51,10 @@ module LDAS_ForceMod
        Hash_Table
   implicit none
 
+  ! file ID of forcing files on processes that do not open them
+  ! (with shared memory, only node roots open and read forcing files)
+  integer, parameter, private :: FID_NOT_OPENED = huge(1)
+
   include 'netcdf.inc'
 
   ! everything is private by default unless made public
@@ -4474,7 +4478,8 @@ contains
        iicount(3) = 1
     endif
     
-    if (.not. single_time_in_file ) then   ! determine start index
+    ! the file is only open on processes that read it (see GEOS_openfile())
+    if ((.not. single_time_in_file) .and. (MAPL_AmNodeRoot .or. (.not. MAPL_ShmInitialized))) then   ! determine start index
        call GetBegDateTime ( fid, begDate, begTime, incSecs, rc )
        if (rc .NE. 0) then
           print *, 'LDAS_GetVar: could not determine begin_date/begin_time'
@@ -5913,10 +5918,16 @@ contains
     character(len=100)      :: err_msg
     character(*), parameter :: Iam="GEOS_openfile"
     logical                 :: isCubed                     ! forcing on cs grid: true/false
+    logical                 :: file_reader                 ! true if this process opens/reads the file
+    integer                 :: grid_info(3)
     ! add mpi
     type(ESMF_VM)           :: vm
     integer                 :: comm, total_prcs, myrank
     integer                 :: status
+
+    isCubed = .false.
+    N_lon   = 0
+    N_lat   = 0
 
     ! initialize hash table, if not already initialized
     
@@ -5927,16 +5938,26 @@ contains
     call ESMF_VmGet(vm, mpicommunicator=comm, rc=status)
     VERIFY_(status)
 
+    ! With shared memory, forcing data are read only by the root process of each node
+    ! (see LDAS_GetVar()), so only node roots open the file; the grid dimensions
+    ! are broadcast to the other processes of the node.
+
+    file_reader = (MAPL_AmNodeRoot .or. (.not. MAPL_ShmInitialized))
+
     ! get file ID from hash table
     
     call FileOpenedHash%get(fname_full,fid)
     
     if( fid == -9999 ) then ! not open yet
-       ierr=nf90_open(fname_full,NF90_NOWRITE, fid) ! open file  
+       if (file_reader) then
+          ierr=nf90_open(fname_full,NF90_NOWRITE, fid) ! open file  
+          _ASSERT( ierr == nf90_noerr, "nf90 error")
+       else
+          fid = FID_NOT_OPENED                         ! file not opened on this process
+       end if
        if(root_logit) then
           write(logunit,'(400A)') "opening file: "//trim(fname_full)
        endif
-       _ASSERT( ierr == nf90_noerr, "nf90 error")
        call FileOpenedHash%put(fname_full,fid)      ! record file ID in hash table
     endif
 
@@ -5946,42 +5967,62 @@ contains
     !
     ! ONLY the grid dimensions are read from the file;
     ! the grid spacing and offset/extent are determined based on hard-wired assumptions!
+
+    if (file_reader) then
     
-    ! check if forcing in file is on cs grid
-    ierr =  nf90_inq_dimid(fid,"nf",nfid)   ! check if number-of-faces (nf) dimension exists 
+       ! check if forcing in file is on cs grid
+       ierr =  nf90_inq_dimid(fid,"nf",nfid)   ! check if number-of-faces (nf) dimension exists 
     
-    if (ierr == nf90_noerr) then ! forcing is on cubed-sphere grid if face dimension is found
+       if (ierr == nf90_noerr) then ! forcing is on cubed-sphere grid if face dimension is found
        
-       ! cube-sphere grid: need N_f (number-of-faces), N_lon, N_lat
+          ! cube-sphere grid: need N_f (number-of-faces), N_lon, N_lat
        
-       ierr  =  nf90_inq_dimid(fid,"Xdim",xdimid)
-       _ASSERT( ierr == nf90_noerr, "nf90 error")
-       ierr  =  nf90_Inquire_Dimension(fid,nfid,  len=N_f)
-       _ASSERT( ierr == nf90_noerr, "nf90 error")
-       _ASSERT( N_f == 6, "number of (cubed-sphere) faces not equal to 6")
-       ierr  =  nf90_Inquire_Dimension(fid,xdimid,len=N_lon)
-       _ASSERT( ierr == nf90_noerr, "nf90 error")
+          ierr  =  nf90_inq_dimid(fid,"Xdim",xdimid)
+          _ASSERT( ierr == nf90_noerr, "nf90 error")
+          ierr  =  nf90_Inquire_Dimension(fid,nfid,  len=N_f)
+          _ASSERT( ierr == nf90_noerr, "nf90 error")
+          _ASSERT( N_f == 6, "number of (cubed-sphere) faces not equal to 6")
+          ierr  =  nf90_Inquire_Dimension(fid,xdimid,len=N_lon)
+          _ASSERT( ierr == nf90_noerr, "nf90 error")
+          N_lat = N_f*N_lon
+
+          isCubed = .true.       ! forcing is on cube sphere grid
+
+       else
+
+          ! lat/lon grid: need N_lon, N_lat
+       
+          if (present(lat_str) .and. present(lon_str)) then
+             ierr =  nf90_inq_dimid(fid,trim(lat_str),latid)
+             ierr =  nf90_inq_dimid(fid,trim(lon_str),lonid)
+          else
+             ierr =  nf90_inq_dimid(fid,"lat",latid)
+             ierr =  nf90_inq_dimid(fid,"lon",lonid)
+          endif
+          ierr =  nf90_Inquire_Dimension(fid,latid,len=N_lat)
+          ierr =  nf90_Inquire_Dimension(fid,lonid,len=N_lon)
+
+          isCubed = .false.      ! forcing is on regular lat/lon grid
+
+       end if
+
+    end if
+
+    if (MAPL_ShmInitialized) then
+       grid_info = [N_lon, N_lat, 0]
+       if (isCubed) grid_info(3) = 1
+       call MPI_Bcast(grid_info, 3, MPI_INTEGER, 0, MAPL_NodeComm, ierr)
+       N_lon   = grid_info(1)
+       N_lat   = grid_info(2)
+       isCubed = (grid_info(3) == 1)
+    end if
+
+    if (isCubed) then
+
        _ASSERT( N_lon == im_world_cs, "forcing on cube-sphere grid: forcing grid dimension must match native grid dimension (grid associated with tile space)")
-       N_lat = N_f*N_lon
        _ASSERT( m_hinterp == 0, "forcing on cubed-sphere grid requires nearest-neighbor interpolation (m_hinterp = 0)")
 
-       isCubed = .true.       ! forcing is on cube sphere grid
-
     else
-
-       ! lat/lon grid: need N_lon, N_lat, dlon, dlat, ll_lon, ll_lat
-       
-       if (present(lat_str) .and. present(lon_str)) then
-          ierr =  nf90_inq_dimid(fid,trim(lat_str),latid)
-          ierr =  nf90_inq_dimid(fid,trim(lon_str),lonid)
-       else
-          ierr =  nf90_inq_dimid(fid,"lat",latid)
-          ierr =  nf90_inq_dimid(fid,"lon",lonid)
-       endif
-       ierr =  nf90_Inquire_Dimension(fid,latid,len=N_lat)
-       ierr =  nf90_Inquire_Dimension(fid,lonid,len=N_lon)
-
-       isCubed = .false.      ! forcing is on regular lat/lon grid
        
        ! assume global grid w/ dateline on center and pole on center  
        
@@ -6169,6 +6210,8 @@ contains
      implicit none
      integer,intent (in) :: fid
      integer :: ierr
+
+     if (fid == FID_NOT_OPENED) return   ! file was not opened on this process
 
      ierr = nf90_close(fid)
      if(ierr /= nf90_noerr) then

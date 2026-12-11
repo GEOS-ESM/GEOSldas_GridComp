@@ -472,17 +472,22 @@ contains
     !
     ! ----------------------
 
-    integer :: i, j, m, n, xStride, yStride, imax, jmax
+    integer :: i, j, m, n, xStride, yStride, ic, jc
 
-    real    :: cc, dd, xCorr, yCorr, tCorr, tmpReal, rdlon, rdlat
+    real    :: cc, dd, xCorr, yCorr, tCorr, rdlon, rdlat
 
-    real, dimension(pert_grid_f%N_lon,pert_grid_f%N_lat), target :: rfield, rfield2
+    ! Random fields are only needed within the local pert grid, i.e., on the
+    ! fine-grid window (xstart:xend,ystart:yend) of pert_grid_f, which corresponds
+    ! to the window (ic1:ic2,jc1:jc2) of the (possibly coarsened) random field grid.
+    ! rfield/rfield2 hold that window of the coarsened random field pair.
+    ! rfield_full is only used for random field types that cannot return a window.
 
-    real, dimension(:,:), pointer :: ptr2rfield, ptr2rfield2
+    real, dimension(:,:), allocatable         :: rfield, rfield2
+    real, dimension(:,:), allocatable, target :: rfield_full, rfield2_full
 
-    logical :: white_in_time, white_in_space, stored_field
+    logical :: white_in_time, white_in_space, stored_field, have_local
 
-    integer :: tmpInt, xstart, xend, ystart, yend
+    integer :: tmpInt, xstart, xend, ystart, yend, ic1, ic2, jc1, jc2, N_xc, N_yc
 
     class(abstract_random_fields), pointer :: rf
 
@@ -491,6 +496,20 @@ contains
 
     call ESMF_VmGetCurrent(vm, rc=status)
     call ESMF_VmGet(vm, mpicommunicator=mpicomm, rc=status)
+
+    ! local window w.r.t. pert_grid_f (fine grid)
+
+    have_local = (pert_grid_l%N_lon /= 0)
+
+    if (have_local) then
+       tmpInt = pert_grid_l%i_offg - pert_grid_f%i_offg
+       xstart = tmpInt + 1
+       xend   = tmpInt + pert_grid_l%N_lon
+
+       tmpInt = pert_grid_l%j_offg - pert_grid_f%j_offg
+       ystart = tmpInt + 1
+       yend   = tmpInt + pert_grid_l%N_lat
+    end if
 
     do m=1,N_pert
 
@@ -542,8 +561,29 @@ contains
           rdlat   = pert_grid_f%dlat
        end select
 
-       ptr2rfield  => rfield( 1:pert_grid_f%N_lon:xStride,1:pert_grid_f%N_lat:yStride)
-       ptr2rfield2 => rfield2(1:pert_grid_f%N_lon:xStride,1:pert_grid_f%N_lat:yStride)
+       ! number of grid cells of the (possibly coarsened) random field grid
+       ! (as in calc_fft_grid() of rectangle_random_fields)
+
+       N_xc = (pert_grid_f%N_lon + xStride - 1) / xStride
+       N_yc = (pert_grid_f%N_lat + yStride - 1) / yStride
+
+       ! window of the (possibly coarsened) random field grid that covers the
+       ! local fine-grid window; fine-grid cell i is in coarse cell (i-1)/xStride+1
+
+       if (have_local) then
+          ic1 = (xstart-1)/xStride + 1
+          ic2 = (xend  -1)/xStride + 1
+          jc1 = (ystart-1)/yStride + 1
+          jc2 = (yend  -1)/yStride + 1
+       else
+          ic1 = 1
+          ic2 = 0
+          jc1 = 1
+          jc2 = 0
+       end if
+
+       allocate(rfield( ic1:ic2,jc1:jc2))
+       allocate(rfield2(ic1:ic2,jc1:jc2))
 
        ! generate new random fields and propagate AR(1)
        !
@@ -562,13 +602,31 @@ contains
 
           if (white_in_space) then
 
-             call rf%generate_white_field(Pert_rseed(:,n), ptr2rfield)
+             ! must generate the full field to keep Pert_rseed consistent across processors
+             allocate(rfield_full(N_xc,N_yc))
+             call rf%generate_white_field(Pert_rseed(:,n), rfield_full)
+             rfield = rfield_full(ic1:ic2,jc1:jc2)
+             deallocate(rfield_full)
 
           else       ! spatially correlated random fields
 
              if (.not. stored_field) then
-                call rf%generate_2d_Random_field(Pert_rseed(:,n), ptr2rfield, ptr2rfield2, &
-                     xCorr, yCorr, rdlon, rdlat)
+
+                select type (rf)
+                class is (rectangle_random_fields)
+                   ! return only the local window
+                   call rf%generate_2d_Random_field_window(Pert_rseed(:,n),       &
+                        ic1, ic2, jc1, jc2, rfield, rfield2,                      &
+                        xCorr, yCorr, rdlon, rdlat)
+                class default
+                   allocate(rfield_full(N_xc,N_yc), rfield2_full(N_xc,N_yc))
+                   call rf%generate_2d_Random_field(Pert_rseed(:,n), rfield_full, rfield2_full, &
+                        xCorr, yCorr, rdlon, rdlat)
+                   rfield  = rfield_full( ic1:ic2,jc1:jc2)
+                   rfield2 = rfield2_full(ic1:ic2,jc1:jc2)
+                   deallocate(rfield_full, rfield2_full)
+                end select
+
                 stored_field = .true.
              else
                 rfield = rfield2
@@ -594,44 +652,37 @@ contains
           !!
           !! -----------------------------------------------------------
 
-          ! copy to fine grid
+          ! copy (coarse) random field to fine grid and propagate AR(1),
+          ! restricted to the local pert grid
 
           ! [At a later time, perhaps insert bilinear interpolation here. 
           !  For that, will need rfield grid to extend *beyond* pert_grid_f!]
 
-          do i=1,pert_grid_f%N_lon,xStride
-
-             do j=1,pert_grid_f%N_lat,yStride
-
-                tmpReal = rfield(i,j)
-
-                imax = min( i+xStride-1, pert_grid_f%N_lon )
-                jmax = min( j+yStride-1, pert_grid_f%N_lat )
-
-                rfield(i:imax,j:jmax) = tmpReal
-
-             end do
-          end do
-
-          ! restrict rfield to local pert grid
-          if (pert_grid_l%n_lon /=0) then
-             tmpInt = pert_grid_l%i_offg - pert_grid_f%i_offg
-             xstart = tmpInt + 1
-             xend   = tmpInt + pert_grid_l%N_lon
-
-             tmpInt = pert_grid_l%j_offg - pert_grid_f%j_offg
-             ystart = tmpInt + 1
-             yend   = tmpInt + pert_grid_l%N_lat
-
-             ! propagate AR(1) 
+          if (have_local) then
 
              if (white_in_time) then
-                Pert_ntrmdt(:,:,m,n) = rfield(xstart:xend, ystart:yend)
+                do j=1,pert_grid_l%N_lat
+                   jc = (ystart+j-2)/yStride + 1
+                   do i=1,pert_grid_l%N_lon
+                      ic = (xstart+i-2)/xStride + 1
+                      Pert_ntrmdt(i,j,m,n) = rfield(ic,jc)
+                   end do
+                end do
              else
-                Pert_ntrmdt(:,:,m,n) = cc*Pert_ntrmdt(:,:,m,n) + dd*rfield(xstart:xend, ystart:yend)
+                do j=1,pert_grid_l%N_lat
+                   jc = (ystart+j-2)/yStride + 1
+                   do i=1,pert_grid_l%N_lon
+                      ic = (xstart+i-2)/xStride + 1
+                      Pert_ntrmdt(i,j,m,n) = cc*Pert_ntrmdt(i,j,m,n) + dd*rfield(ic,jc)
+                   end do
+                end do
              end if
-           endif
+
+          endif
+
        end do ! n=1,N_ens
+
+       deallocate(rfield, rfield2)
 
        ! finalize rf
        ! The rf map will be destroyed in the finalize of GEOSLandperp_Gridcomp
