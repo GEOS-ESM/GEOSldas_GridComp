@@ -1650,7 +1650,7 @@ class ldas:
                         ]),
                 self.rundir)
 
-        constraint = '"[mil|cas]"'
+        constraint = 'mil'
         if self.GEOS_SITE == "NAS" :
             constraint = 'cas_ait'
 
