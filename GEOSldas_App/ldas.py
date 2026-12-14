@@ -24,7 +24,7 @@ from ldas_rc                      import LdasRc
 #   qos        : default quality-of-service
 #   constraint : default node constraint
 SITE_CONFIG = {
-    'NCCS': {'submit': 'sbatch', 'qos': 'allnccs', 'constraint': '"[mil|cas]"'},
+    'NCCS': {'submit': 'sbatch', 'qos': 'allnccs', 'constraint': 'mil'},
     'NAS' : {'submit': 'qsub',   'qos': 'normal',  'constraint': 'cas_ait'    },
 }
 
@@ -118,11 +118,11 @@ class ldas(LdasConfig, LdasStaging, LdasRc):
 
         start = self.begDates[0]
         expid = self.ExeInputs['EXP_ID']
+
         def _rc_out_txt(kind):
             # e.g., ../output/GLOBAL/rc_out/Y2020/M01/expid.ldas_log.20200101_0000z.txt (relative to rundir)
             return os.path.relpath('/'.join([self.outdir, self.ExeInputs['EXP_DOMAIN'], 'rc_out', ym_dir(start),
                                              '.'.join([expid, kind, ymd_hm(start)+'z', 'txt'])]), self.rundir)
-
         my_nodes=''
         if 'ntasks-per-node' in self.RmInputs:
            ntasks_per_node = int(self.RmInputs['ntasks-per-node'])
