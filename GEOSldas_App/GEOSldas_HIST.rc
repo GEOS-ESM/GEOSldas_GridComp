@@ -578,7 +578,6 @@ EASEv2_M36.LM:           1
                                    'ASNOW_GL'     , 'LANDICE'  , 'ASNOWGLC'      ,
                                    'RUNOFF'       , 'LANDICE'  , 'RUNOFFTOTGLC'  ,
                                    'WESNSC'       , 'LANDICE'  , 'WESNSC'        ,                 
-                                   'WESNDENS'     , 'LANDICE'  , 'WESNDENSGLC'   ,
                                    'WESNEXT'      , 'LANDICE'  , 'WESNEXT'       ,
                                    'SNICEALB'     , 'LANDICE'  ,
 # Additional variables
@@ -626,7 +625,6 @@ EASEv2_M36.LM:           1
                                    'ASNOW_GL'     , 'LANDICE'  , 'ASNOWGLC'      ,
                                    'RUNOFF'       , 'LANDICE'  , 'RUNOFFTOTGLC'  ,
                                    'WESNSC'       , 'LANDICE'  , 'WESNSC'        ,                 
-                                   'WESNDENS'     , 'LANDICE'  , 'WESNDENSGLC'   ,
                                    'WESNEXT'      , 'LANDICE'  , 'WESNEXTGLC'    ,
                                    'SNICEALB'     , 'LANDICE'  ,                  
                                    'ALBNF'        , 'LANDICE'  , 'REFLNIRDFGLC'  ,
