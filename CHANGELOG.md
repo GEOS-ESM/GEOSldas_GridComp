@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In LDASsa_DEFAULT_inputs_ensupd.nml, updated file paths for several obs species, [x,y]corr values for HSAF ASCAT soil moisture obs, and CYGNSS soil moisture obs error std ([PR #235](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/235), [PR #266](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/266)).
   
 ### Fixed
+- CYGNSS L3 SM reader: warn (instead of abort) when daily obs file is missing ([PR #271](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/271)).
 - Fixed obs-to-tile mapping in cube-sphere tile space (not 0-diff for assimilation in cube-sphere tile space) ([PR #252](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/252)).
 - Fixed obs-to-tile mapping of SMAP Tb, SMOS Tb, and CYGNSS soil moisture obs on EASEv2 M36 when used with EASEv2 M09/M03/M01 tile space (not 0-diff for M09 tile space with CYGNSS obs or M03/M01 tile space with SMAP/SMOS/CYGNSS obs) ([PR #257](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/257), [PR #259](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/259)).
 - Fixed NAG build on macOS (GEOSlandassim) ([PR #244](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/244)).
