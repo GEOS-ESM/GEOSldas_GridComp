@@ -19,14 +19,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Improved error handling in preprocessor for SMOS obs ([PR #212](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/212)).
 - Added Python reader for obslog files (`read_obslog()` in `read_GEOSldas.py`); `read_obslog.m` now reads file names in double quotes (e.g., H SAF) ([PR #243](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/243)).
 - Added logging of original (pre-renaming) file names of MODIS SCF obs ([PR #239](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/239)).
- 
+- Added configuration parameter "FORCE_CLEAN_RC" ([PR #231](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/231)).
+
 ### Changed
-- Refactored ldas_setup
+- Refactored ldas_setup; added test suite ([PR #231](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/231)).
 - Changed Python ObsFcstAna stats maps (`tile_to_latlongrid.py`, `Plot_stats_maps.py`) to weight tiles by area (changes plots and spatial averages only) ([PR #262](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/262)).
 - Changed MATLAB obs scaling scripts to read nc4 ObsFcstAna files ([PR #227](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/227)).
 - In LDASsa_DEFAULT_inputs_ensupd.nml, updated file paths for several obs species, [x,y]corr values for HSAF ASCAT soil moisture obs, and CYGNSS soil moisture obs error std ([PR #235](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/235), [PR #266](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/266)).
   
 ### Fixed
+- CYGNSS L3 SM reader: warn (instead of abort) when daily obs file is missing ([PR #271](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/271)).
 - Fixed obs-to-tile mapping in cube-sphere tile space (not 0-diff for assimilation in cube-sphere tile space) ([PR #252](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/252)).
 - Fixed obs-to-tile mapping of SMAP Tb, SMOS Tb, and CYGNSS soil moisture obs on EASEv2 M36 when used with EASEv2 M09/M03/M01 tile space (not 0-diff for M09 tile space with CYGNSS obs or M03/M01 tile space with SMAP/SMOS/CYGNSS obs) ([PR #257](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/257), [PR #259](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/259)).
 - Fixed NAG build on macOS (GEOSlandassim) ([PR #244](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/244)).
@@ -42,6 +44,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed `process_hist.csh` for BSD `sed` (macOS) ([PR #255](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/255)).
   
 ### Removed
+- Removed support for Cascade Lake nodes after decommissioning ([PR #272](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/272)).
+
 
 ### Deprecated
  
