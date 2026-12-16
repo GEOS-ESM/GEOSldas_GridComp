@@ -328,6 +328,11 @@ contains
     type(cat_progn_type), allocatable               :: tmp_cat_progn_ana(:)
     type(cat_progn_type), allocatable               :: cat_progn_incr_f(:), cat_progn_incr_ana(:,:)
     type(cat_progn_type), allocatable               :: recvBuf(:)
+
+    ! communication plan between local tiles and analysis tiles (see get_ana_comm_plan())
+    integer, dimension(numprocs)                    :: ana_rcnt, ana_rdsp, ana_scnt, ana_sdsp
+    integer                                         :: N_ana_send
+    integer, dimension(:), allocatable              :: ana_send_ind
     
     ! obs related
     integer                                         :: nObs_ana
@@ -943,111 +948,51 @@ contains
           allocate(tile_coord_ana(nTiles_ana))
           tile_coord_ana = tile_coord_f(indTiles_ana)
 
-          ! Step 4c: met_force(N_catl) -> met_force_f (on root) -> met_force_ana
-          if (root_proc) then
-             allocate(met_force_f(N_catf))
-          else
-             allocate(met_force_f(0))  ! for debugging mode
-          endif
-          call MPI_Gatherv(                                             &
-               met_force,   N_catl,                MPI_met_force_type,  &
-               met_force_f, N_catl_vec, low_ind-1, MPI_met_force_type,  &
-               0, mpicomm, mpierr )
+          ! Steps 4c-4e: met_force, cat_param, cat_progn (local) -> *_ana
+          !
+          ! Each process gets the data for its analysis tiles (indTiles_ana, 'full' indices)
+          ! directly from the processes that own these tiles via MPI_Alltoallv
+          ! (instead of gathering all tiles on root and sending them from root).
+          ! The 'full' index of local tile k on process p is low_ind(p)+k-1, and
+          ! indTiles_ana is sorted (ascending), so that the received data are in
+          ! the order of indTiles_ana.
+
+          call get_ana_comm_plan( nTiles_ana, indTiles_ana, N_catl_vec, low_ind,    &
+               ana_rcnt, ana_rdsp, ana_scnt, ana_sdsp, N_ana_send, ana_send_ind )
+
+          ! Step 4c: met_force(N_catl) -> met_force_ana
           allocate(met_force_ana(nTiles_ana))
-          if (root_proc) then
-             met_force_ana = met_force_f(indTilesAna_vec(1)%ind)
-             do dest=1,numprocs-1
-                sendtag = dest
-                sendct = nTilesAna_vec(dest+1)
-                call MPI_Send(met_force_f(indTilesAna_vec(dest+1)%ind), &
-                     sendct,MPI_met_force_type,                         &
-                     dest,sendtag,mpicomm,mpierr)
-             end do
-          else
-             ! source = 0
-             recvtag = myid
-             recvct = nTiles_ana
-             call MPI_Recv(met_force_ana,recvct,MPI_met_force_type, &
-                  0,recvtag,mpicomm,mpistatus,mpierr)
-          end if
+          allocate(met_force_f(N_ana_send))       ! send buffer
+          met_force_f = met_force(ana_send_ind)
+          call MPI_Alltoallv(                                                  &
+               met_force_f,   ana_scnt, ana_sdsp, MPI_met_force_type,          &
+               met_force_ana, ana_rcnt, ana_rdsp, MPI_met_force_type,          &
+               mpicomm, mpierr )
           if (allocated(met_force_f)) deallocate(met_force_f)
 
-          ! Step 4d: cat_param(N_catl) -> cat_param_f (on root) -> cat_param_ana
-          if (root_proc) then
-             allocate(cat_param_f(N_catf))
-          else
-             allocate(cat_param_f(0))  ! for debugging mode
-          endif
-          call MPI_Gatherv(                                             &
-               cat_param,   N_catl,                MPI_cat_param_type,  &
-               cat_param_f, N_catl_vec, low_ind-1, MPI_cat_param_type,  &
-               0, mpicomm, mpierr )
+          ! Step 4d: cat_param(N_catl) -> cat_param_ana
           allocate(cat_param_ana(nTiles_ana))
-          if (root_proc) then
-             cat_param_ana = cat_param_f(indTilesAna_vec(1)%ind)
-             do dest=1,numprocs-1
-                sendtag = dest
-                sendct = nTilesAna_vec(dest+1)
-                call MPI_Send(cat_param_f(indTilesAna_vec(dest+1)%ind), &
-                     sendct,MPI_cat_param_type,                         &
-                     dest,sendtag,mpicomm,mpierr)
-             end do
-          else
-             ! source = 0
-             recvtag = myid
-             recvct = nTiles_ana
-             call MPI_Recv(cat_param_ana,recvct,MPI_cat_param_type, &
-                  0,recvtag,mpicomm,mpistatus,mpierr)
-          end if
+          allocate(cat_param_f(N_ana_send))       ! send buffer
+          cat_param_f = cat_param(ana_send_ind)
+          call MPI_Alltoallv(                                                  &
+               cat_param_f,   ana_scnt, ana_sdsp, MPI_cat_param_type,          &
+               cat_param_ana, ana_rcnt, ana_rdsp, MPI_cat_param_type,          &
+               mpicomm, mpierr )
           if (allocated(cat_param_f)) deallocate(cat_param_f)
 
-          ! Step 4e: cat_progn -> cat_progn_f (on root) -> cat_progn_ana
+          ! Step 4e: cat_progn(N_catl,N_ens) -> cat_progn_ana
           ! one ensemble at a time
-          if (root_proc) then
-             allocate(cat_progn_f(N_catf))
-          else
-             allocate(cat_progn_f(0))  ! for debugging mode
-          endif
-
           allocate(cat_progn_ana(nTiles_ana,N_ens))
-          allocate(tmp_cat_progn_ana(nTiles_ana)) ! CSD-BUGFIX
+          allocate(tmp_cat_progn_ana(nTiles_ana))  ! recv buffer
+          allocate(cat_progn_f(N_ana_send))        ! send buffer
 
           do iEns=1,N_ens
-             ! cat_progn_ana(:,iEns) -> cat_progn_f (on root)
-             call MPI_Gatherv(                                                      &
-                  cat_progn(:,iEns),  N_catl,                  MPI_cat_progn_type,  &
-                  cat_progn_f,        N_catl_vec,  low_ind-1,  MPI_cat_progn_type,  &
-                  0, mpicomm, mpierr )
-             if (root_proc) then
-                cat_progn_ana(:,iEns) = cat_progn_f(indTilesAna_vec(1)%ind)
-                do dest=1, numprocs-1
-                   sendtag = dest
-                   sendct = nTilesAna_vec(dest+1) ! send count
-                   call MPI_Send(cat_progn_f(indTilesAna_vec(dest+1)%ind),          &
-                        sendct,MPI_cat_progn_type,                                  &
-                        dest,sendtag,mpicomm,mpierr)
-                end do
-             else
-                ! source = 0 (root)
-                recvtag = myid
-                recvct = nTiles_ana
-
-                ! CSD-BUGFIX (adopted by reichle, 7 Oct 2015)
-                ! MPI crashed here if given a zero index first dimension, combined with a non-zero length 
-                ! second dimension, and recvct=0, as it inteprets the array as having length 1.
-                ! Reading into a zero length vector is OK though 
-                !
-                !call MPI_Recv(cat_progn_ana(:,iEns),recvct,MPI_cat_progn_type,      &
-                !     0,recvtag,mpicomm,mpistatus,mpierr)
-                !
-                ! Solution: Use MPI_Recv with 1d array, then copy into 2d array.
-
-                call MPI_Recv(tmp_cat_progn_ana,recvct,MPI_cat_progn_type,      &
-                     0,recvtag,mpicomm,mpistatus,mpierr)
-                
-                cat_progn_ana(:,iEns)=tmp_cat_progn_ana
-                
-             end if
+             cat_progn_f = cat_progn(ana_send_ind,iEns)
+             call MPI_Alltoallv(                                                  &
+                  cat_progn_f,       ana_scnt, ana_sdsp, MPI_cat_progn_type,      &
+                  tmp_cat_progn_ana, ana_rcnt, ana_rdsp, MPI_cat_progn_type,      &
+                  mpicomm, mpierr )
+             cat_progn_ana(:,iEns) = tmp_cat_progn_ana
           end do
 
           if (allocated( tmp_cat_progn_ana))  deallocate(tmp_cat_progn_ana)
@@ -1218,47 +1163,29 @@ contains
 #ifdef LDAS_MPI
           !-AnaLoadBal-Output-Collection-starts-here-
           ! Step 5: do the reverse for cat_progn_incr
-          ! cat_progn_incr_ana -> cat_progn_incr_f -> cat_progn_incr
-          ! WE PROBABLY SHOULD DO AWAY WITH recvBuf
+          ! cat_progn_incr_ana -> cat_progn_incr
           call cpu_time(t_start)
-          if (root_proc) then
-             allocate(cat_progn_incr_f(N_catf))
-             allocate(recvBuf(maxval(nTilesAna_vec))) ! temp storage of incoming data
-          else
-             allocate(cat_progn_incr_f(0))  ! for debugging
-          end if
+          ! reverse of Steps 4c-4e: send cat_progn_incr_ana directly to the processes
+          ! that own the tiles (see get_ana_comm_plan()); tiles that are not part of
+          ! the analysis get zero increments
+          allocate(cat_progn_incr_f(nTiles_ana))   ! send buffer
+          allocate(recvBuf(N_ana_send))            ! increments for local tiles
           do iEns=1,N_ens
-             ! cat_progn_incr_ana -> cat_progn_incr_f
-             if (root_proc) then
-                do iTile=1,N_catf ! cannot do cat_progn_incr_f = 0.
-                   cat_progn_incr_f(iTile) = 0. ! initialize
-                end do
-                ! copy contribution from root
-                cat_progn_incr_f(indTilesAna_vec(1)%ind(1:nTilesAna_vec(1))) = &
-                     cat_progn_incr_ana(:,iEns)
-                ! communicate
-                do src=1,numprocs-1
-                   recvct = nTilesAna_vec(src+1)
-                   recvtag = src
-                   call MPI_Recv(recvBuf,recvct,MPI_cat_progn_type,                   &
-                        src,recvtag,mpicomm,mpistatus,mpierr)
-                   ! unpack cat_progn_incr_tmp into cat_progn_incr
-                   cat_progn_incr_f(indTilesAna_vec(src+1)%ind(1:recvct))=recvBuf(1:recvct)
-                end do
-             else
-                sendtag = myid
-                sendct = nTiles_ana
-                call MPI_Send(cat_progn_incr_ana(:,iEns),sendct,MPI_cat_progn_type,   &
-                     0,sendtag,mpicomm,mpierr)
-             end if
-             ! cat_progn_incr_f -> cat_progn_incr
-             call MPI_Scatterv(                                                       &
-                  cat_progn_incr_f,       N_catl_vec, low_ind-1, MPI_cat_progn_type,  &
-                  cat_progn_incr(:,iEns), N_catl,                MPI_cat_progn_type,  &
-                  0, mpicomm, mpierr)
+             cat_progn_incr_f = cat_progn_incr_ana(:,iEns)
+             call MPI_Alltoallv(                                                     &
+                  cat_progn_incr_f, ana_rcnt, ana_rdsp, MPI_cat_progn_type,          &
+                  recvBuf,          ana_scnt, ana_sdsp, MPI_cat_progn_type,          &
+                  mpicomm, mpierr )
+             do iTile=1,N_catl ! cannot do cat_progn_incr = 0.
+                cat_progn_incr(iTile,iEns) = 0. ! initialize
+             end do
+             do i=1,N_ana_send
+                cat_progn_incr(ana_send_ind(i),iEns) = recvBuf(i)
+             end do
           end do
           if (allocated(recvBuf)) deallocate(recvBuf)
           if (allocated(cat_progn_incr_f)) deallocate(cat_progn_incr_f)
+          if (allocated(ana_send_ind))     deallocate(ana_send_ind)
           call cpu_time(t_end)
 
           ! Step 5: timing info
@@ -1341,6 +1268,84 @@ contains
          date_string, ', ', time_string 
 
   end subroutine get_enkf_increments
+
+  ! ********************************************************************
+
+  subroutine get_ana_comm_plan( nTiles_ana, indTiles_ana, N_catl_vec, low_ind,     &
+       rcnt, rdsp, scnt, sdsp, N_send, send_ind )
+
+    ! Communication plan for MPI_Alltoallv between the local tiles of each process
+    ! and the (load-balanced) analysis tiles of each process.
+    !
+    ! inputs:
+    !   indTiles_ana : 'full' indices of the analysis tiles of this process (sorted, ascending)
+    !   N_catl_vec, low_ind : number of local tiles and 'full' index of the first local
+    !                  tile of each process, i.e., 'full' index of local tile k on 
+    !                  process p is low_ind(p)+k-1
+    !
+    ! outputs:
+    !   rcnt, rdsp   : number of analysis tiles (and displacements) received from each process
+    !   scnt, sdsp   : number of local tiles (and displacements) sent to each process
+    !   send_ind     : local indices of the tiles sent to each process (in the order of
+    !                  the requesting process' indTiles_ana)
+    !
+    ! - wjiang, Dec 2026
+
+    implicit none
+
+    integer,                            intent(in)  :: nTiles_ana
+    integer, dimension(nTiles_ana),     intent(in)  :: indTiles_ana
+    integer, dimension(numprocs),       intent(in)  :: N_catl_vec, low_ind
+    integer, dimension(numprocs),       intent(out) :: rcnt, rdsp, scnt, sdsp
+    integer,                            intent(out) :: N_send
+    integer, dimension(:), allocatable, intent(out) :: send_ind
+
+    integer :: k, p
+
+    character(len=*), parameter :: Iam = 'get_ana_comm_plan'
+
+    ! count analysis tiles owned by each process
+
+    rcnt = 0
+    p    = 1
+    do k=1,nTiles_ana
+       if (k>1) then
+          if (indTiles_ana(k) <= indTiles_ana(k-1)) &
+               call ldas_abort(LDAS_GENERIC_ERROR, Iam, 'indTiles_ana not sorted')
+       end if
+       do while (indTiles_ana(k) > low_ind(p)+N_catl_vec(p)-1)
+          p = p + 1
+          if (p>numprocs) call ldas_abort(LDAS_GENERIC_ERROR, Iam, 'tile owner not found')
+       end do
+       rcnt(p) = rcnt(p) + 1
+    end do
+
+    rdsp(1) = 0
+    do p=2,numprocs
+       rdsp(p) = rdsp(p-1) + rcnt(p-1)
+    end do
+
+    ! number of local tiles requested by each process
+
+    call MPI_Alltoall( rcnt, 1, MPI_INTEGER, scnt, 1, MPI_INTEGER, mpicomm, mpierr )
+
+    sdsp(1) = 0
+    do p=2,numprocs
+       sdsp(p) = sdsp(p-1) + scnt(p-1)
+    end do
+
+    N_send = sum(scnt)
+
+    ! 'full' indices of requested local tiles -> local indices
+
+    allocate(send_ind(N_send))
+
+    call MPI_Alltoallv( indTiles_ana, rcnt, rdsp, MPI_INTEGER,                     &
+         send_ind, scnt, sdsp, MPI_INTEGER, mpicomm, mpierr )
+
+    send_ind = send_ind - low_ind(myid+1) + 1
+
+  end subroutine get_ana_comm_plan
 
   ! ********************************************************************
 
@@ -2469,7 +2474,7 @@ contains
 
     real,           dimension(:),   allocatable :: tile_data_f
 
-    integer,        dimension(:),   allocatable :: f2rf_out
+    integer,        dimension(:),   allocatable, save :: f2rf_out   ! computed once (root only)
     integer*8,      dimension(:),   allocatable :: tile_id_8
 
     real, dimension(      N_catl)        :: srfexc, rzexc, catdef
@@ -2523,18 +2528,24 @@ contains
        ! tile_coord_f and the gathered tile data are in the "re-ordered full" (rf) order,
        ! which follows the processor layout; write tile data in the order of tile_coord.bin
        ! (ascending tile_id), so the file is the same regardless of the processor layout
+       !
+       ! tile_coord_f does not change during the simulation, so the sort is done only once
 
-       allocate(f2rf_out(N_catf), tile_id_8(N_catf))
+       if (.not. allocated(f2rf_out)) then
 
-       tile_id_8 = int(tile_coord_f(1:N_catf)%tile_id,8)
+          allocate(f2rf_out(N_catf), tile_id_8(N_catf))
 
-       do n=1,N_catf
-          f2rf_out(n) = n
-       end do
+          tile_id_8 = int(tile_coord_f(1:N_catf)%tile_id,8)
 
-       call MAPL_Sort(tile_id_8, f2rf_out)
+          do n=1,N_catf
+             f2rf_out(n) = n
+          end do
 
-       deallocate(tile_id_8)
+          call MAPL_Sort(tile_id_8, f2rf_out)
+
+          deallocate(tile_id_8)
+
+       end if
 
     end if
 
@@ -3327,8 +3338,6 @@ contains
     ! close output file
 
     if (root_proc)  close(unitnum,status='keep')
-
-    if (allocated(f2rf_out)) deallocate(f2rf_out)
 
   end subroutine write_smapL4SMaup
 
