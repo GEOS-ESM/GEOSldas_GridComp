@@ -378,6 +378,9 @@ class LdasConfig:
         if 'POSTPROC_HIST' not in self.ExeInputs:
             self.ExeInputs['POSTPROC_HIST'] = 0
 
+        if 'FORCE_CLEAN_RC' not in self.ExeInputs:
+            self.ExeInputs['FORCE_CLEAN_RC'] = 'NO'
+
         if 'RUN_IRRIG' not in self.ExeInputs:
             self.ExeInputs['RUN_IRRIG'] = 0
 

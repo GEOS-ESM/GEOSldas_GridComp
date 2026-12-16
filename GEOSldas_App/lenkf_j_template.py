@@ -124,6 +124,7 @@ setenv    POSTPROC_HIST  {MY_POSTPROC_HIST}
 
 setenv    LADAS_COUPLING   {MY_LADAS_COUPLING}
 setenv    ENSEMBLE_FORCING {MY_ENSEMBLE_FORCING}
+setenv    FORCE_CLEAN_RC   {MY_FORCE_CLEAN_RC}
 setenv    ADAS_EXPDIR      {MY_ADAS_EXPDIR}
 
 set NENS = `grep NUM_LDAS_ENSEMBLE:  $HOMDIR/LDAS.rc | cut -d':' -f2`
@@ -262,12 +263,12 @@ set      FILE = strip
 /bin/rm $FILE
 cat << EOF > $FILE
 #!/bin/ksh
-/bin/mv \$1 \$1.tmp
-touch   \$1
+/bin/mv \\$1 \\$1.tmp
+touch   \\$1
 while read line
 do
-echo \$line >> \$1
-done < \$1.tmp
+echo \\$line >> \\$1
+done < \\$1.tmp
 exit
 EOF
 chmod +x $FILE
@@ -411,9 +412,19 @@ while ( $counter <= ${{NUM_SGMT}} )
       set old_catch_param = `/usr/bin/readlink -f $old_catch_param`
    endif
 
-
    /bin/cp LDAS.rc  $EXPDIR/output/$EXPDOMAIN/rc_out/Y${{bYEAR}}/M${{bMON}}/${{EXPID}}.ldas_LDAS_rc.${{bYEAR}}${{bMON}}${{bDAY}}_${{bHour}}${{bMin}}z.txt
    /bin/cp CAP.rc  $EXPDIR/output/$EXPDOMAIN/rc_out/Y${{bYEAR}}/M${{bMON}}/${{EXPID}}.ldas_CAP_rc.${{bYEAR}}${{bMON}}${{bDAY}}_${{bHour}}${{bMin}}z.txt
+
+   # For LADAS coupled runs (or if FORCE_CLEAN_RC==YES), remove existing *.nml, *obsparam*, and *lmc* files
+   #   to avoid GEOSldas.x crashing after rewind.
+   #  (These files are created at the beginning of each GEOSldas run.  To avoid overwriting existing simulations,
+   #   GEOSldas.x intentionally stops when these files are present.)
+
+   if ( $LADAS_COUPLING > 0 || $FORCE_CLEAN_RC == "YES" ) then
+      /bin/rm  $EXPDIR/output/$EXPDOMAIN/rc_out/Y${{bYEAR}}/M${{bMON}}/${{EXPID}}.ldas_smapL4SMlmc.${{bYEAR}}${{bMON}}${{bDAY}}_${{bHour}}${{bMin}}z.bin
+      /bin/rm  $EXPDIR/output/$EXPDOMAIN/rc_out/Y${{bYEAR}}/M${{bMON}}/${{EXPID}}.ldas_*_inputs.${{bYEAR}}${{bMON}}${{bDAY}}_${{bHour}}${{bMin}}z.nml
+      /bin/rm  $EXPDIR/output/$EXPDOMAIN/rc_out/Y${{bYEAR}}/M${{bMON}}/${{EXPID}}.ldas_obsparam.${{bYEAR}}${{bMON}}${{bDAY}}_${{bHour}}${{bMin}}z.txt
+   endif 
 
    # Run GEOSldas.x
    # --------------
@@ -589,7 +600,7 @@ while ( $counter <= ${{NUM_SGMT}} )
              # not enough sub-daily files? move on to the next collection
              if($LEN_SUB < $N_per_day) continue
 
-             set tstep2 = \\"`echo $time_steps | sed 's/\ /\\","/g'`\\"
+             set tstep2 = \\"`echo $time_steps | sed 's/\\ /\\","/g'`\\"
 
 # ----------------------------------------------------------------------------
 #

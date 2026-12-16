@@ -253,7 +253,16 @@ LDAS_logit: YES
 # POSTPROC_HIST: 0
 
 
-# ---- Name of file containing Surface GridComp resource parameters 
+# ---- Force removal of existing *.nml, *obsparam*, and *lmc* rc_out files before each run (YES/NO)?
+#
+#      By default, these files are only removed for LADAS-coupled runs (LADAS_COUPLING>0), since
+#      GEOSldas.x intentionally stops when they already exist (to avoid overwriting existing output).
+#      Set to YES to force removal for stand-alone runs as well.
+#
+# FORCE_CLEAN_RC: NO
+
+
+# ---- Name of file containing Surface GridComp resource parameters
 #
 SURFRC: LDAS.rc
 

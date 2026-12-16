@@ -47,7 +47,7 @@ class ldas(LdasConfig, LdasStaging, LdasRc):
             'BEG_DATE', 'END_DATE','RESTART','RESTART_PATH',
             'RESTART_DOMAIN','RESTART_ID','BCS_PATH','TILING_FILE','GRN_FILE','LAI_FILE','LNFM_FILE','NIRDF_FILE',
             'VISDF_FILE','CATCH_DEF_FILE','NDVI_FILE', 'EASE_PFAF_TILE_FILE',
-            'NML_INPUT_PATH','HISTRC_FILE','RST_FROM_GLOBAL','JOB_SGMT','NUM_SGMT','POSTPROC_HIST',
+            'NML_INPUT_PATH','HISTRC_FILE','RST_FROM_GLOBAL','JOB_SGMT','NUM_SGMT','POSTPROC_HIST','FORCE_CLEAN_RC',
             'MINLON','MAXLON','MINLAT','MAXLAT','EXCLUDE_FILE','INCLUDE_FILE','MWRTM_PATH','GRIDNAME',
             'ADAS_EXPDIR', 'BCS_RESOLUTION', 'TILE_FILE_FORMAT' ]
 
@@ -153,6 +153,7 @@ class ldas(LdasConfig, LdasStaging, LdasRc):
                   MY_FIRST_ENS_ID    = str(self.first_ens_id),
                   MY_LADAS_COUPLING  = str(self.ladas_cpl),
                   MY_ENSEMBLE_FORCING= self.ExeInputs.get('ENSEMBLE_FORCING', 'NO').upper(),
+                  MY_FORCE_CLEAN_RC  = self.ExeInputs.get('FORCE_CLEAN_RC', 'NO').upper(),
                   MY_ADAS_EXPDIR     = self.adas_expdir,
                   MY_EXPDIR          = self.expdir,
                   DETECTED_MPI_STACK = "@MPI_STACK@",
