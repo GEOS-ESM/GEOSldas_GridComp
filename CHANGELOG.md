@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Added `cap_current` progress marker (current simulated date) in GEOSldas GridComp `Run` ([PR #268](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/268)).
 - Added obslog output for H SAF ASCAT and CYGNSS L3 soil moisture, with quoted filenames where needed ([PR #242](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/242)).
 - Added functionality to generate perturbations on sphere ([PR #187](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/187)).
 - Added assimilation of VIIRS snow cover fraction obs (VJ110C1, VJ210C1, VNP10C1; hdf5 reader); original obs file names are written to the obslog ([PR #260](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/260)).
@@ -18,14 +19,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Improved error handling in preprocessor for SMOS obs ([PR #212](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/212)).
 - Added Python reader for obslog files (`read_obslog()` in `read_GEOSldas.py`); `read_obslog.m` now reads file names in double quotes (e.g., H SAF) ([PR #243](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/243)).
 - Added logging of original (pre-renaming) file names of MODIS SCF obs ([PR #239](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/239)).
- 
+- Added configuration parameter "FORCE_CLEAN_RC" ([PR #231](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/231)).
+- Added optional 2d domain decomposition  ([PR #265](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/265)).
+
 ### Changed
-- Refactored ldas_setup
+- Refactored ldas_setup; added test suite ([PR #231](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/231)).
 - Changed Python ObsFcstAna stats maps (`tile_to_latlongrid.py`, `Plot_stats_maps.py`) to weight tiles by area (changes plots and spatial averages only) ([PR #262](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/262)).
 - Changed MATLAB obs scaling scripts to read nc4 ObsFcstAna files ([PR #227](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/227)).
-- Updated [x,y]corr values for HSAF ASCAT soil moisture obs in LDASsa_DEFAULT_inputs_ensupd.nml ([PR #235](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/235)).
+- In LDASsa_DEFAULT_inputs_ensupd.nml, updated file paths for several obs species, [x,y]corr values for HSAF ASCAT soil moisture obs, and CYGNSS soil moisture obs error std ([PR #235](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/235), [PR #266](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/266)).
   
 ### Fixed
+- CYGNSS L3 SM reader: warn (instead of abort) when daily obs file is missing ([PR #271](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/271)).
 - Fixed obs-to-tile mapping in cube-sphere tile space (not 0-diff for assimilation in cube-sphere tile space) ([PR #252](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/252)).
 - Fixed obs-to-tile mapping of SMAP Tb, SMOS Tb, and CYGNSS soil moisture obs on EASEv2 M36 when used with EASEv2 M09/M03/M01 tile space (not 0-diff for M09 tile space with CYGNSS obs or M03/M01 tile space with SMAP/SMOS/CYGNSS obs) ([PR #257](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/257), [PR #259](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/259)).
 - Fixed NAG build on macOS (GEOSlandassim) ([PR #244](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/244)).
@@ -39,8 +43,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Standardized units strings in LDASsa_DEFAULT_inputs_ensupd.nml ([PR #233](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/233)).
 - Fixed segmentation fault in the generation of perturbations when MKL is not available (e.g., macOS builds) ([PR #255](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/255)).
 - Fixed `process_hist.csh` for BSD `sed` (macOS) ([PR #255](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/255)).
+- Fixed layout-dependency of ObsFcstAna output and EnKF obs order ([PR #265](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/265)).
   
 ### Removed
+- Removed support for Cascade Lake nodes after decommissioning ([PR #272](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/272)).
+
 
 ### Deprecated
  

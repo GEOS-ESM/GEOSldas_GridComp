@@ -253,7 +253,17 @@ LDAS_logit: YES
 # POSTPROC_HIST: 0
 
 
-# ---- Name of file containing Surface GridComp resource parameters 
+# ---- Force removal of existing *.nml, *obsparam*, and *lmc* files in ./rc_out before each run (YES/NO)?
+#
+#      By default, GEOSldas.x exits if select *.nml, *obsparam*, and *lmc* files exist in ./rc_out for the
+#      start time of the run, to avoid accidental overwriting of an existing run; manual cleanup is needed
+#      when rewinding GEOSldas.x after a crash.
+#      Set FORCE_CLEAN_RC to YES to have the job script automatically clean up ./rc_out for rewinds. 
+#
+# FORCE_CLEAN_RC: NO
+
+
+# ---- Name of file containing Surface GridComp resource parameters
 #
 SURFRC: LDAS.rc
 

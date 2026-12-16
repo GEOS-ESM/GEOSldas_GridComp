@@ -24,7 +24,7 @@ from ldas_rc                      import LdasRc
 #   qos        : default quality-of-service
 #   constraint : default node constraint
 SITE_CONFIG = {
-    'NCCS': {'submit': 'sbatch', 'qos': 'allnccs', 'constraint': '"[mil|cas]"'},
+    'NCCS': {'submit': 'sbatch', 'qos': 'allnccs', 'constraint': 'mil'},
     'NAS' : {'submit': 'qsub',   'qos': 'normal',  'constraint': 'cas_ait'    },
 }
 
@@ -47,7 +47,7 @@ class ldas(LdasConfig, LdasStaging, LdasRc):
             'BEG_DATE', 'END_DATE','RESTART','RESTART_PATH',
             'RESTART_DOMAIN','RESTART_ID','BCS_PATH','TILING_FILE','GRN_FILE','LAI_FILE','LNFM_FILE','NIRDF_FILE',
             'VISDF_FILE','CATCH_DEF_FILE','NDVI_FILE', 'EASE_PFAF_TILE_FILE',
-            'NML_INPUT_PATH','HISTRC_FILE','RST_FROM_GLOBAL','JOB_SGMT','NUM_SGMT','POSTPROC_HIST',
+            'NML_INPUT_PATH','HISTRC_FILE','RST_FROM_GLOBAL','JOB_SGMT','NUM_SGMT','POSTPROC_HIST','FORCE_CLEAN_RC',
             'MINLON','MAXLON','MINLAT','MAXLAT','EXCLUDE_FILE','INCLUDE_FILE','MWRTM_PATH','GRIDNAME',
             'ADAS_EXPDIR', 'BCS_RESOLUTION', 'TILE_FILE_FORMAT' ]
 
@@ -118,11 +118,11 @@ class ldas(LdasConfig, LdasStaging, LdasRc):
 
         start = self.begDates[0]
         expid = self.ExeInputs['EXP_ID']
+
         def _rc_out_txt(kind):
             # e.g., ../output/GLOBAL/rc_out/Y2020/M01/expid.ldas_log.20200101_0000z.txt (relative to rundir)
             return os.path.relpath('/'.join([self.outdir, self.ExeInputs['EXP_DOMAIN'], 'rc_out', ym_dir(start),
                                              '.'.join([expid, kind, ymd_hm(start)+'z', 'txt'])]), self.rundir)
-
         my_nodes=''
         if 'ntasks-per-node' in self.RmInputs:
            ntasks_per_node = int(self.RmInputs['ntasks-per-node'])
@@ -153,6 +153,7 @@ class ldas(LdasConfig, LdasStaging, LdasRc):
                   MY_FIRST_ENS_ID    = str(self.first_ens_id),
                   MY_LADAS_COUPLING  = str(self.ladas_cpl),
                   MY_ENSEMBLE_FORCING= self.ExeInputs.get('ENSEMBLE_FORCING', 'NO').upper(),
+                  MY_FORCE_CLEAN_RC  = self.ExeInputs.get('FORCE_CLEAN_RC',   'NO').upper(),
                   MY_ADAS_EXPDIR     = self.adas_expdir,
                   MY_EXPDIR          = self.expdir,
                   MY_TILE_TYPES      = '_'.join(self.tile_types),
