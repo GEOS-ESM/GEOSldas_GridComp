@@ -156,6 +156,7 @@ class ldas(LdasConfig, LdasStaging, LdasRc):
                   MY_FORCE_CLEAN_RC  = self.ExeInputs.get('FORCE_CLEAN_RC',   'NO').upper(),
                   MY_ADAS_EXPDIR     = self.adas_expdir,
                   MY_EXPDIR          = self.expdir,
+                  MY_TILE_TYPES      = '_'.join(self.tile_types),
                   DETECTED_MPI_STACK = "@MPI_STACK@",
                   )
 
