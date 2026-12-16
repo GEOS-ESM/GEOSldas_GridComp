@@ -1817,6 +1817,13 @@ contains
           ! N_tmp could be zero (if ellipse straddles dateline)
           ! - reichle, 17 Apr 2017
 
+          ! sort tiles by tile_id so that the tile-to-obs aggregation does not
+          ! depend on the (layout-dependent) order of tiles in the local halo domain
+
+          if (N_tmp>1)                                                       &
+               call sort_tiles_in_FOV( N_tmp, tile_coord_lH(ind_tmp(1:N_tmp))%tile_id, &
+               ind_tmp(1:N_tmp), tmp_ndst2(1:N_tmp) )
+
        end if
        
        
@@ -2424,6 +2431,50 @@ contains
     N_fields = k
     
   end subroutine get_obs_pred_comm_helper
+
+  ! *****************************************************************
+
+  subroutine sort_tiles_in_FOV( N_tile, tile_id, tile_num, ndst2 )
+
+    ! sort tile_num (and ndst2) in ascending order of tile_id (insertion sort;
+    ! N_tile is the number of tiles within an obs FOV and therefore small)
+
+    implicit none
+
+    integer,                    intent(in)    :: N_tile
+    integer, dimension(N_tile), intent(in)    :: tile_id
+    integer, dimension(N_tile), intent(inout) :: tile_num
+    real,    dimension(N_tile), intent(inout) :: ndst2
+
+    integer, dimension(N_tile) :: key
+    integer :: i, j, tmp_key, tmp_num
+    real    :: tmp_dst
+
+    key = tile_id
+
+    do i=2,N_tile
+
+       tmp_key = key(i)
+       tmp_num = tile_num(i)
+       tmp_dst = ndst2(i)
+
+       j = i-1
+
+       do while (j>=1)
+          if (key(j)<=tmp_key) exit
+          key(j+1)      = key(j)
+          tile_num(j+1) = tile_num(j)
+          ndst2(j+1)    = ndst2(j)
+          j = j-1
+       end do
+
+       key(j+1)      = tmp_key
+       tile_num(j+1) = tmp_num
+       ndst2(j+1)    = tmp_dst
+
+    end do
+
+  end subroutine sort_tiles_in_FOV
 
   ! *****************************************************************
 
@@ -3193,6 +3244,10 @@ contains
     logical, dimension(numprocs,numprocs)  :: need_catl
     
     real,    dimension(:,:,:), allocatable :: tile_data_l_recv
+
+    integer                                :: k, N_partners, N_req
+    integer, dimension(:),     allocatable :: partners, recv_offset, requests
+    real,    dimension(:),     allocatable :: recv_buf
     
     ! -------------------------------------------------
     !
@@ -3261,9 +3316,13 @@ contains
           ! processor i needs tile_data_l from processor j 
           ! if bounding box around tile_data_l(j) overlaps
           ! with bounding box plus halo of processor i
+          !
+          ! use ">=" because the bounding box of processor j has zero width if all
+          ! of its tiles are in a single row or column (e.g., coastal blocks of
+          ! a 2d layout on EASE grids)
           
-          if ( (min(ur_lon,maxlon) - max(ll_lon,minlon))>0.   .and. &
-               (min(ur_lat,maxlat) - max(ll_lat,minlat))>0. )       &
+          if ( (min(ur_lon,maxlon) - max(ll_lon,minlon))>=0.  .and. &
+               (min(ur_lat,maxlat) - max(ll_lat,minlat))>=0. )      &
                need_catl(i,j) = .true.
           
           need_catl(j,i) = need_catl(i,j)
@@ -3298,114 +3357,83 @@ contains
     
 #ifdef LDAS_MPI
     
-    ! pairwise communication (symmetric!)
-    !
-    ! use MPI_SENDRECV to avoid "hung" or "deadlocked" communications
+    ! exchange tile data with all processors whose tiles overlap the halo
+    ! (need_catl is symmetric) using non-blocking communication;
+    ! data from other processors are appended in ascending order of the
+    ! processor rank (same order as the previous pairwise MPI_SENDRECV loop)
     
-    do i=1,numprocs
-       
-       do j=i+1,numprocs   ! loop only through upper triangle of (i,j) matrix
-          
-          ! determine how many elements should be 
-          !   - received by i (same as sent by j), and 
-          !   - sent by i (same as received by j)
-          
-          if (need_catl(i,j)) then
-             
-             N_recvi = N_catl_vec(j)
-             N_sendi = N_catl_vec(i)
-                          
-          else
-             
-             N_recvi = 0
-             N_sendi = 0
+    tag1 = 1
 
-          end if
-          
-          tag1 = 1
-          tag2 = 2
-          
-          if (N_recvi>0 .or. N_sendi>0) then
-             
-             if     (myid+1==i) then
-                
-                if (present(tile_data_lH)) then
-                                      
-                   ! allocate tile_data_l_recv
-                   
-                   allocate(tile_data_l_recv(N_recvi,N_fields,N_ens))   
-                   
-                   ! obtain tile_data_l from processor j
-                   ! send tile_data_l to processor j
-                   
-                   call MPI_SENDRECV(                                              &
-                        tile_data_l,     N_sendi*N_fields*N_ens,MPI_real,j-1,tag1, &
-                        tile_data_l_recv,N_recvi*N_fields*N_ens,MPI_real,j-1,tag2, &
-                        mpicomm, mpistatus, mpierr ) 
-
-                end if
-                
-             elseif (myid+1==j) then
-                
-                if (present(tile_data_lH)) then
-                   
-                   ! allocate tile_data_l_recv
-                   
-                   allocate(tile_data_l_recv(N_sendi,N_fields,N_ens)) ! N_sendi=N_recvj
-                   
-                   ! obtain tile_data_l from processor i
-                   ! send tile_data_l to processor i
-                   
-                   call MPI_SENDRECV(                                              &
-                        tile_data_l,     N_recvi*N_fields*N_ens,MPI_real,i-1,tag2, &
-                        tile_data_l_recv,N_sendi*N_fields*N_ens,MPI_real,i-1,tag1, &
-                        mpicomm, mpistatus, mpierr ) 
-                   
-                end if
-                
-             end if
-
-             ! put received data into tile_data_lH
-             
-             if (myid+1==i .or. myid+1==j) then
-                
-                if (myid+1==i) then
-                   
-                   N_recv   = N_recvi
-                   istart_f = low_ind(j)
-
-                else   ! my_id+1==j
-                   
-                   N_recv   = N_sendi     ! N_sendi=N_recvj
-                   istart_f = low_ind(i) 
-                   
-                end if
-
-                iend_f   = istart_f + N_recv - 1
-
-                istart   = N_catlH + 1
-                
-                iend     = istart + N_recv - 1
-
-                ! append tile_data_l_recv to tile_data_lH 
-                ! (similarly for tile_coord_lH)
-
-                if (present(tile_coord_lH))                                          &
-                     tile_coord_lH(istart:iend) = tile_coord_f(istart_f:iend_f)
-                
-                if (present(tile_data_lH))                                           &
-                     tile_data_lH(istart:iend,1:N_fields,1:N_ens) = tile_data_l_recv
-                
-                N_catlH = iend
-                
-             end if
-             
-          end if
-          
-          if (allocated(tile_data_l_recv)) deallocate(tile_data_l_recv)
-          
-       end do
+    N_partners = 0
+    do j=1,numprocs
+       if (j/=myid+1 .and. need_catl(myid+1,j))  N_partners = N_partners + 1
     end do
+    
+    allocate(partners(N_partners), recv_offset(N_partners+1))
+    
+    k = 0
+    recv_offset(1) = 0
+    do j=1,numprocs
+       if (j/=myid+1 .and. need_catl(myid+1,j)) then
+          k = k + 1
+          partners(k) = j
+          recv_offset(k+1) = recv_offset(k) + N_catl_vec(j)*N_fields*N_ens
+       end if
+    end do
+    
+    if (present(tile_data_lH) .and. N_fields*N_ens>0) then
+       
+       allocate(recv_buf(recv_offset(N_partners+1)))
+       allocate(requests(2*N_partners))
+       
+       N_req = 0
+       
+       do k=1,N_partners
+          j = partners(k)
+          N_req = N_req + 1
+          call MPI_IRECV( recv_buf(recv_offset(k)+1), N_catl_vec(j)*N_fields*N_ens, MPI_real, &
+               j-1, tag1, mpicomm, requests(N_req), mpierr )
+       end do
+       
+       do k=1,N_partners
+          j = partners(k)
+          N_req = N_req + 1
+          call MPI_ISEND( tile_data_l, N_catl*N_fields*N_ens, MPI_real,                     &
+               j-1, tag1, mpicomm, requests(N_req), mpierr )
+       end do
+       
+       call MPI_WAITALL( N_req, requests, MPI_STATUSES_IGNORE, mpierr )
+       
+       deallocate(requests)
+       
+    end if
+    
+    ! append received data (and tile_coord) to tile_data_lH (and tile_coord_lH)
+    
+    do k=1,N_partners
+       
+       j        = partners(k)
+       
+       N_recv   = N_catl_vec(j)
+       istart_f = low_ind(j)
+       iend_f   = istart_f + N_recv - 1
+       
+       istart   = N_catlH + 1
+       iend     = istart + N_recv - 1
+       
+       if (present(tile_coord_lH))                                          &
+            tile_coord_lH(istart:iend) = tile_coord_f(istart_f:iend_f)
+       
+       if (present(tile_data_lH) .and. N_fields*N_ens>0)                    &
+            tile_data_lH(istart:iend,1:N_fields,1:N_ens) =                  &
+            reshape( recv_buf(recv_offset(k)+1:recv_offset(k+1)), [N_recv,N_fields,N_ens] )
+       
+       N_catlH = iend
+       
+    end do
+    
+    if (allocated(recv_buf)) deallocate(recv_buf)
+    deallocate(partners, recv_offset)
     
 #else
     

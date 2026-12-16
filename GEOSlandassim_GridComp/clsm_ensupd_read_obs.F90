@@ -2849,6 +2849,7 @@ contains
     ! A. Fox, reichle, Jan 2025 
     ! amfox, 5 Nov 2026 - added obslog output
     ! amfox, 18 Nov 2026 - shift obs lat/lon for obs-to-tile mapping on EASEv2 M09 tile space (as in read_obs_SMAP_halforbit_Tb())
+    ! amfox, 14 Dec 2026 - warn and return (instead of abort) if daily obs file is missing
     !
     ! --------------------------------------------------------------------
 
@@ -3041,9 +3042,13 @@ contains
 
     inquire(file=tmpfname, exist=file_exists)
 
+    ! return without obs if file is missing (e.g., gaps in L3 product);
+    ! read_obs() is called only by root_proc, so no need for "if (logit)"
+
     if (.not. file_exists) then
-       err_msg = 'CYGNSS SM obs file not found!'
-       call ldas_abort(LDAS_GENERIC_ERROR, Iam, err_msg)
+       err_msg = 'CYGNSS SM obs file not found, skipping: ' // trim(tmpfname)
+       call ldas_warn(LDAS_GENERIC_WARNING, Iam, err_msg)
+       return
     end if
 
     ! open the NetCDF observation file

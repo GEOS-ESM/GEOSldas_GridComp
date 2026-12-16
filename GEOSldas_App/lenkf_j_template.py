@@ -124,6 +124,7 @@ setenv    POSTPROC_HIST  {MY_POSTPROC_HIST}
 
 setenv    LADAS_COUPLING   {MY_LADAS_COUPLING}
 setenv    ENSEMBLE_FORCING {MY_ENSEMBLE_FORCING}
+setenv    FORCE_CLEAN_RC   {MY_FORCE_CLEAN_RC}
 setenv    ADAS_EXPDIR      {MY_ADAS_EXPDIR}
 
 set NENS = `grep NUM_LDAS_ENSEMBLE:  $HOMDIR/LDAS.rc | cut -d':' -f2`
@@ -228,31 +229,64 @@ endif
 #######################################################################
 #                      Domain Decomposition
 #######################################################################
-set npes_nx = `grep NX: LDAS.rc | cut -d':' -f2 `
-set npes_ny = `grep NY: LDAS.rc | cut -d':' -f2 `
-@ numprocs = $npes_nx * $npes_ny
-if( -e IMS.rc ) then
-   set oldtasks = `head -n 1 IMS.rc`
-   if($numprocs != $oldtasks) then
-      $GEOSBIN/preprocess_ldas.x optimize ../input/tile.data $numprocs nothing nothing nothing
-   endif
-endif
+# Re-optimize the domain decomposition if NX or NY in LDAS.rc do not match the layout
+# stored in IMS.rc/JMS.rc (lat-lon/EASE) or in JMS.rc/GEOSldas.IMS (cube-sphere).
+# 1d layout (cube-sphere: NX=1; lat-lon/EASE: NY=1) uses "optimize", otherwise "optimize_2d".
 
-if( -e JMS.rc ) then
-   set oldtasks = `head -n 1 JMS.rc | cut -c1-5`
-   if($numprocs != $oldtasks) then
-      $GEOSBIN/preprocess_ldas.x optimize ../input/tile.data $numprocs nothing nothing nothing
-   endif
-endif
+set npes_nx = `grep '^NX:' LDAS.rc | cut -d':' -f2 `
+set npes_ny = `grep '^NY:' LDAS.rc | cut -d':' -f2 `
 
 set gridname = `grep GEOSldas.GRIDNAME LDAS.rc | cut -d':' -f2 | cut -d'-'  -f2 | awk '{{print $1}}'`
-if ( "$gridname" == "CF" ) then
-   set new_ny = `echo "NY:  "$numprocs`
-   sed -i "/NY:/c\\\\$new_ny" LDAS.rc
-else
-   set new_nx = `echo "NX:  "$numprocs`
-   sed -i "/NX:/c\\\\$new_nx" LDAS.rc
+
+set old_nx = 1
+set old_ny = 1
+if ( -e IMS.rc ) set old_nx = `head -n 1 IMS.rc | awk '{{print $1}}'`
+if ( -e JMS.rc ) set old_ny = `head -n 1 JMS.rc | awk '{{print $1}}'`
+set ims_list = `grep '^GEOSldas.IMS:' LDAS.rc | cut -d':' -f2`
+if ( $#ims_list > 0 ) set old_nx = $#ims_list
+
+if ( $npes_nx != $old_nx || $npes_ny != $old_ny ) then
+
+   echo "re-optimizing domain decomposition for NX = $npes_nx, NY = $npes_ny"
+
+   /bin/rm -f IMS.rc JMS.rc optimized_distribution.rc
+
+   set is_1d = 0
+   if ( "$gridname" == "CF" && $npes_nx == 1 ) set is_1d = 1
+   if ( "$gridname" != "CF" && $npes_ny == 1 ) set is_1d = 1
+
+   if ( $is_1d == 1 ) then
+      @ numprocs = $npes_nx * $npes_ny
+      $GEOSBIN/preprocess_ldas.x optimize    ../input/tile.data $numprocs          optimized_distribution.rc . {MY_TILE_TYPES}
+   else
+      $GEOSBIN/preprocess_ldas.x optimize_2d ../input/tile.data $npes_nx $npes_ny optimized_distribution.rc . {MY_TILE_TYPES}
+   endif
+
+   if ( ! -e optimized_distribution.rc ) then
+      echo "ERROR: optimization of domain decomposition failed"
+      exit
+   endif
+
+   # replace domain decomposition entries in LDAS.rc
+   sed -i -e '/^GEOSldas.IMS:/d' -e '/^GEOSldas.IMS_FILE:/d' -e '/^GEOSldas.JMS_FILE:/d' LDAS.rc
+   foreach line ( "`cat optimized_distribution.rc`" )
+      set key = `echo "$line" | awk '{{print $1}}'`
+      sed -i "/^${{key}}/d" LDAS.rc
+      echo "$line" >> LDAS.rc
+   end
+   /bin/rm -f optimized_distribution.rc
+
+   # keep run directory consistent
+   /bin/rm -f $HOMDIR/IMS.rc $HOMDIR/JMS.rc
+   /bin/cp -f LDAS.rc $HOMDIR/
+   if ( -e IMS.rc ) /bin/cp -f IMS.rc $HOMDIR/
+   if ( -e JMS.rc ) /bin/cp -f JMS.rc $HOMDIR/
+
+   set npes_nx = `grep '^NX:' LDAS.rc | cut -d':' -f2 `
+   set npes_ny = `grep '^NY:' LDAS.rc | cut -d':' -f2 `
 endif
+
+@ numprocs = $npes_nx * $npes_ny
 
 #######################################################################
 #         Create Strip Utility to Remove Multiple Blank Spaces
@@ -262,12 +296,12 @@ set      FILE = strip
 /bin/rm $FILE
 cat << EOF > $FILE
 #!/bin/ksh
-/bin/mv \$1 \$1.tmp
-touch   \$1
+/bin/mv \\$1 \\$1.tmp
+touch   \\$1
 while read line
 do
-echo \$line >> \$1
-done < \$1.tmp
+echo \\$line >> \\$1
+done < \\$1.tmp
 exit
 EOF
 chmod +x $FILE
@@ -411,9 +445,19 @@ while ( $counter <= ${{NUM_SGMT}} )
       set old_catch_param = `/usr/bin/readlink -f $old_catch_param`
    endif
 
-
-   /bin/cp LDAS.rc  $EXPDIR/output/$EXPDOMAIN/rc_out/Y${{bYEAR}}/M${{bMON}}/${{EXPID}}.ldas_LDAS_rc.${{bYEAR}}${{bMON}}${{bDAY}}_${{bHour}}${{bMin}}z.txt
+   /bin/cp LDAS.rc $EXPDIR/output/$EXPDOMAIN/rc_out/Y${{bYEAR}}/M${{bMON}}/${{EXPID}}.ldas_LDAS_rc.${{bYEAR}}${{bMON}}${{bDAY}}_${{bHour}}${{bMin}}z.txt
    /bin/cp CAP.rc  $EXPDIR/output/$EXPDOMAIN/rc_out/Y${{bYEAR}}/M${{bMON}}/${{EXPID}}.ldas_CAP_rc.${{bYEAR}}${{bMON}}${{bDAY}}_${{bHour}}${{bMin}}z.txt
+
+   # If FORCE_CLEAN_RC==YES, or for LADAS coupled runs, remove existing *.nml, *obsparam*, and *lmc* files
+   #   for the start time of the run, to avoid GEOSldas.x crashing after rewind.  (These files are created 
+   #   at the beginning of each GEOSldas run.  By default, GEOSldas.x stops when these files are present, 
+   #   to avoid overwriting existing simulations.)
+
+   if ( $FORCE_CLEAN_RC == "YES" || $LADAS_COUPLING > 0 ) then
+      /bin/rm  $EXPDIR/output/$EXPDOMAIN/rc_out/Y${{bYEAR}}/M${{bMON}}/${{EXPID}}.ldas_smapL4SMlmc.${{bYEAR}}${{bMON}}${{bDAY}}_${{bHour}}${{bMin}}z.bin
+      /bin/rm  $EXPDIR/output/$EXPDOMAIN/rc_out/Y${{bYEAR}}/M${{bMON}}/${{EXPID}}.ldas_*_inputs.${{bYEAR}}${{bMON}}${{bDAY}}_${{bHour}}${{bMin}}z.nml
+      /bin/rm  $EXPDIR/output/$EXPDOMAIN/rc_out/Y${{bYEAR}}/M${{bMON}}/${{EXPID}}.ldas_obsparam.${{bYEAR}}${{bMON}}${{bDAY}}_${{bHour}}${{bMin}}z.txt
+   endif 
 
    # Run GEOSldas.x
    # --------------
@@ -589,7 +633,7 @@ while ( $counter <= ${{NUM_SGMT}} )
              # not enough sub-daily files? move on to the next collection
              if($LEN_SUB < $N_per_day) continue
 
-             set tstep2 = \\"`echo $time_steps | sed 's/\ /\\","/g'`\\"
+             set tstep2 = \\"`echo $time_steps | sed 's/\\ /\\","/g'`\\"
 
 # ----------------------------------------------------------------------------
 #

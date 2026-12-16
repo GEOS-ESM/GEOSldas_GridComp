@@ -89,6 +89,7 @@ module rectangle_random_fieldsMod
      !     procedure, public  :: initialize
      procedure, public  :: finalize
      procedure, public  :: generate_2d_Random_field
+     procedure, public  :: generate_2d_Random_field_window
      procedure, public  :: generate_white_field
      procedure, private :: sqrt_gauss_spectrum_2d
 #ifdef MKL_AVAILABLE
@@ -452,6 +453,26 @@ contains
     real,    dimension(:,:),               intent(out)   :: rfield, rfield2
     real,                                  intent(in)    :: lx, ly, dx, dy
 
+    call generate_2d_Random_field_window(this, rseed, 1, this%N_x, 1, this%N_y, &
+         rfield, rfield2, lx, ly, dx, dy)
+
+  end subroutine generate_2d_Random_field
+
+  ! Same as generate_2d_Random_field() but returns only the window
+  ! (i1:i2,j1:j2) of the (possibly coarsened) random fields.  The random
+  ! numbers and the FFT are identical to those of the full field, so the
+  ! values within the window are bit-for-bit identical to the full field.
+
+  subroutine generate_2d_Random_field_window(this, rseed, i1, i2, j1, j2, &
+       rfield, rfield2, lx, ly, dx, dy)
+    
+    ! input/output variables
+    class(rectangle_random_fields),        intent(inout) :: this ! ffield*_fft is modified
+    integer,                               intent(inout) :: rseed(NRANDSEED) ! nr_ran2 modifies rseed
+    integer,                               intent(in)    :: i1, i2, j1, j2
+    real,    dimension(i1:i2,j1:j2),       intent(out)   :: rfield, rfield2
+    real,                                  intent(in)    :: lx, ly, dx, dy
+
     ! local variables
     !real :: theta, ran_num ! rng
     real,allocatable,dimension(:,:) :: theta, ran_num ! rng
@@ -582,8 +603,10 @@ contains
        
        call MPI_Win_fence(0, this%win, ierror)
 
-       this%field1_fft = real(tmp_field)
-       this%field2_fft = aimag(tmp_field)
+       ! extract only the requested window directly from the shared FFT result
+       ! (no copy of the full field into this%field?_fft)
+       rfield  = SQRT2*N_xy_fft_real*real( tmp_field(i1:i2,j1:j2))
+       rfield2 = SQRT2*N_xy_fft_real*aimag(tmp_field(i1:i2,j1:j2))
 
        deallocate(tmp_field_dim1, tmp_field_dim2)
     endif
@@ -625,10 +648,18 @@ contains
     ! also multiply with N_x_fft*N_y_fft to get correct scaling,
     ! also retain only usable part of field?_fft
     ! output variables
-    rfield  = SQRT2*N_xy_fft_real*this%field1_fft(1:this%N_x,1:this%N_y)
-    rfield2 = SQRT2*N_xy_fft_real*this%field2_fft(1:this%N_x,1:this%N_y)
+    ! (for the parallel MKL FFT, this was already done above directly from
+    !  the shared FFT result)
+#ifdef MKL_AVAILABLE
+    if (this%comm == MPI_COMM_NULL) then
+#endif
+       rfield  = SQRT2*N_xy_fft_real*this%field1_fft(i1:i2,j1:j2)
+       rfield2 = SQRT2*N_xy_fft_real*this%field2_fft(i1:i2,j1:j2)
+#ifdef MKL_AVAILABLE
+    endif
+#endif
     
-  end subroutine generate_2d_Random_field
+  end subroutine generate_2d_Random_field_window
   
   
   
