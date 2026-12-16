@@ -153,7 +153,7 @@ class ldas(LdasConfig, LdasStaging, LdasRc):
                   MY_FIRST_ENS_ID    = str(self.first_ens_id),
                   MY_LADAS_COUPLING  = str(self.ladas_cpl),
                   MY_ENSEMBLE_FORCING= self.ExeInputs.get('ENSEMBLE_FORCING', 'NO').upper(),
-                  MY_FORCE_CLEAN_RC  = self.ExeInputs.get('FORCE_CLEAN_RC', 'NO').upper(),
+                  MY_FORCE_CLEAN_RC  = self.ExeInputs.get('FORCE_CLEAN_RC',   'NO').upper(),
                   MY_ADAS_EXPDIR     = self.adas_expdir,
                   MY_EXPDIR          = self.expdir,
                   DETECTED_MPI_STACK = "@MPI_STACK@",

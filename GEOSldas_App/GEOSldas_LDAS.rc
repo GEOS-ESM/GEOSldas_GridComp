@@ -253,11 +253,12 @@ LDAS_logit: YES
 # POSTPROC_HIST: 0
 
 
-# ---- Force removal of existing *.nml, *obsparam*, and *lmc* rc_out files before each run (YES/NO)?
+# ---- Force removal of existing *.nml, *obsparam*, and *lmc* files in ./rc_out before each run (YES/NO)?
 #
-#      By default, these files are only removed for LADAS-coupled runs (LADAS_COUPLING>0), since
-#      GEOSldas.x intentionally stops when they already exist (to avoid overwriting existing output).
-#      Set to YES to force removal for stand-alone runs as well.
+#      By default, GEOSldas.x exits if select *.nml, *obsparam*, and *lmc* files exist in ./rc_out for the
+#      start time of the run, to avoid accidental overwriting of an existing run; manual cleanup is needed
+#      when rewinding GEOSldas.x after a crash.
+#      Set FORCE_CLEAN_RC to YES to have the job script automatically clean up ./rc_out for rewinds. 
 #
 # FORCE_CLEAN_RC: NO
 

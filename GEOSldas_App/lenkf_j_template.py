@@ -412,15 +412,15 @@ while ( $counter <= ${{NUM_SGMT}} )
       set old_catch_param = `/usr/bin/readlink -f $old_catch_param`
    endif
 
-   /bin/cp LDAS.rc  $EXPDIR/output/$EXPDOMAIN/rc_out/Y${{bYEAR}}/M${{bMON}}/${{EXPID}}.ldas_LDAS_rc.${{bYEAR}}${{bMON}}${{bDAY}}_${{bHour}}${{bMin}}z.txt
+   /bin/cp LDAS.rc $EXPDIR/output/$EXPDOMAIN/rc_out/Y${{bYEAR}}/M${{bMON}}/${{EXPID}}.ldas_LDAS_rc.${{bYEAR}}${{bMON}}${{bDAY}}_${{bHour}}${{bMin}}z.txt
    /bin/cp CAP.rc  $EXPDIR/output/$EXPDOMAIN/rc_out/Y${{bYEAR}}/M${{bMON}}/${{EXPID}}.ldas_CAP_rc.${{bYEAR}}${{bMON}}${{bDAY}}_${{bHour}}${{bMin}}z.txt
 
-   # For LADAS coupled runs (or if FORCE_CLEAN_RC==YES), remove existing *.nml, *obsparam*, and *lmc* files
-   #   to avoid GEOSldas.x crashing after rewind.
-   #  (These files are created at the beginning of each GEOSldas run.  To avoid overwriting existing simulations,
-   #   GEOSldas.x intentionally stops when these files are present.)
+   # If FORCE_CLEAN_RC==YES, or for LADAS coupled runs, remove existing *.nml, *obsparam*, and *lmc* files
+   #   for the start time of the run, to avoid GEOSldas.x crashing after rewind.  (These files are created 
+   #   at the beginning of each GEOSldas run.  By default, GEOSldas.x stops when these files are present, 
+   #   to avoid overwriting existing simulations.)
 
-   if ( $LADAS_COUPLING > 0 || $FORCE_CLEAN_RC == "YES" ) then
+   if ( $FORCE_CLEAN_RC == "YES" || $LADAS_COUPLING > 0 ) then
       /bin/rm  $EXPDIR/output/$EXPDOMAIN/rc_out/Y${{bYEAR}}/M${{bMON}}/${{EXPID}}.ldas_smapL4SMlmc.${{bYEAR}}${{bMON}}${{bDAY}}_${{bHour}}${{bMin}}z.bin
       /bin/rm  $EXPDIR/output/$EXPDOMAIN/rc_out/Y${{bYEAR}}/M${{bMON}}/${{EXPID}}.ldas_*_inputs.${{bYEAR}}${{bMON}}${{bDAY}}_${{bHour}}${{bMin}}z.nml
       /bin/rm  $EXPDIR/output/$EXPDOMAIN/rc_out/Y${{bYEAR}}/M${{bMON}}/${{EXPID}}.ldas_obsparam.${{bYEAR}}${{bMON}}${{bDAY}}_${{bHour}}${{bMin}}z.txt
