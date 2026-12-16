@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Changed Python ObsFcstAna stats maps (`tile_to_latlongrid.py`, `Plot_stats_maps.py`) to weight tiles by area (changes plots and spatial averages only) ([PR #262](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/262)).
 - Changed MATLAB obs scaling scripts to read nc4 ObsFcstAna files ([PR #227](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/227)).
 - In LDASsa_DEFAULT_inputs_ensupd.nml, updated file paths for several obs species, [x,y]corr values for HSAF ASCAT soil moisture obs, and CYGNSS soil moisture obs error std ([PR #235](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/235), [PR #266](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/266)).
+- Miscellaneous performance improvements ([PR #270](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/270)).
   
 ### Fixed
 - CYGNSS L3 SM reader: warn (instead of abort) when daily obs file is missing ([PR #271](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/271)).
