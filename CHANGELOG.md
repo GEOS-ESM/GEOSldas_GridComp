@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed layout-dependency of ObsFcstAna output and EnKF obs order ([PR #265](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/265)).
   
 ### Removed
+- Removed support for obsolete ASCAT_MET[x]_SM obs species to avoid dependency on BUFR and NCEP_Shared ([PR #250](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/250)).
 - Removed support for Cascade Lake nodes after decommissioning ([PR #272](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/272)).
 
 
