@@ -28,9 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Changed MATLAB obs scaling scripts to read nc4 ObsFcstAna files ([PR #227](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/227)).
 - In LDASsa_DEFAULT_inputs_ensupd.nml, updated file paths for several obs species, [x,y]corr values for HSAF ASCAT soil moisture obs, and CYGNSS soil moisture obs error std ([PR #235](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/235), [PR #266](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/266)).
 - Miscellaneous performance improvements ([PR #270](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/270)).
+- Changed H SAF ASCAT SM reader QC to reject obs if backscatter40_flag mask 1 (sigma0_usable) is clear, instead of if mask 4 (noise_out_of_limits) is set (H139 sets mask 4 on all obs); read backscatter40_flag as uint16.
   
 ### Fixed
-- H SAF ASCAT SM reader: reject obs if backscatter40_flag mask 1 (sigma0_usable) is clear; no longer reject obs with mask 4 (noise_out_of_limits) set, which H139 sets on all obs (H SAF processor bug); read backscatter40_flag as uint16.
 - CYGNSS L3 SM reader: warn (instead of abort) when daily obs file is missing ([PR #271](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/271)).
 - Fixed obs-to-tile mapping in cube-sphere tile space (not 0-diff for assimilation in cube-sphere tile space) ([PR #252](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/252)).
 - Fixed obs-to-tile mapping of SMAP Tb, SMOS Tb, and CYGNSS soil moisture obs on EASEv2 M36 when used with EASEv2 M09/M03/M01 tile space (not 0-diff for M09 tile space with CYGNSS obs or M03/M01 tile space with SMAP/SMOS/CYGNSS obs) ([PR #257](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/257), [PR #259](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/259)).
