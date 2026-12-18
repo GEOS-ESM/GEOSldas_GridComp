@@ -864,6 +864,79 @@ contains
        RC=STATUS  )
   VERIFY_(STATUS)
 
+  call MAPL_AddExportSpec(GC                                                      ,&
+       LONG_NAME          = 'total_snow_storage_on_land_analysis'                 ,&
+       UNITS              = 'kg m-2'                                              ,&
+       SHORT_NAME         = 'TSLAND_ANA'                                          ,&
+       DIMS               = MAPL_DimsTileOnly                                     ,&
+       VLOCATION          = MAPL_VLocationNone                                    ,&
+       RC=STATUS  ) 
+  VERIFY_(STATUS) 
+  
+  call MAPL_AddExportSpec(GC                                                      ,&
+       LONG_NAME          = 'total_snow_storage_on_land_analysis_ensstd'          ,&
+       UNITS              = 'kg m-2'                                              ,&
+       SHORT_NAME         = 'TSLAND_ANA_ENSSTD'                                   ,&
+       DIMS               = MAPL_DimsTileOnly                                     ,&
+       VLOCATION          = MAPL_VLocationNone                                    ,&
+       RC=STATUS  )
+  VERIFY_(STATUS)
+
+    call MAPL_AddExportSpec(GC                                                    ,&
+       LONG_NAME          = 'snow_depth_within_snow_covered_area_fraction_on_land_analysis'                   ,&
+       UNITS              = 'm'                                                   ,&
+       SHORT_NAME         = 'SNOWDP_ANA'                                          ,&
+       DIMS               = MAPL_DimsTileOnly                                     ,&
+       VLOCATION          = MAPL_VLocationNone                                    ,&
+       RC=STATUS  ) 
+  VERIFY_(STATUS) 
+  
+  call MAPL_AddExportSpec(GC                                                      ,&
+       LONG_NAME          = 'snow_depth_within_snow_covered_area_fraction_on_land_analysis_ensstd'            ,&
+       UNITS              = 'm'                                                   ,&
+       SHORT_NAME         = 'SNOWDP_ANA_ENSSTD'                                   ,&
+       DIMS               = MAPL_DimsTileOnly                                     ,&
+       VLOCATION          = MAPL_VLocationNone                                    ,&
+       RC=STATUS  )
+  VERIFY_(STATUS)
+
+    call MAPL_AddExportSpec(GC                                                    ,&
+       LONG_NAME          = 'total_water_storage_land_analysis'                   ,&
+       UNITS              = 'kg m-2'                                              ,&
+       SHORT_NAME         = 'TWLAND_ANA'                                          ,&
+       DIMS               = MAPL_DimsTileOnly                                     ,&
+       VLOCATION          = MAPL_VLocationNone                                    ,&
+       RC=STATUS  ) 
+  VERIFY_(STATUS) 
+  
+  call MAPL_AddExportSpec(GC                                                      ,&
+       LONG_NAME          = 'total_water_storage_land_analysis_ensstd'            ,&
+       UNITS              = 'kg m-2'                                              ,&
+       SHORT_NAME         = 'TWLAND_ANA_ENSSTD'                                   ,&
+       DIMS               = MAPL_DimsTileOnly                                     ,&
+       VLOCATION          = MAPL_VLocationNone                                    ,&
+       RC=STATUS  )
+  VERIFY_(STATUS)
+
+    call MAPL_AddExportSpec(GC                                                    ,&
+       LONG_NAME          = 'total_energy_storage_land_analysis'                  ,&
+       UNITS              = 'J m-2'                                               ,&
+       SHORT_NAME         = 'TELAND_ANA'                                          ,&
+       DIMS               = MAPL_DimsTileOnly                                     ,&
+       VLOCATION          = MAPL_VLocationNone                                    ,&
+       RC=STATUS  ) 
+  VERIFY_(STATUS) 
+  
+  call MAPL_AddExportSpec(GC                                                      ,&
+       LONG_NAME          = 'total_energy_storage_land_analysis_ensstd'           ,&
+       UNITS              = 'J m-2'                                               ,&
+       SHORT_NAME         = 'TELAND_ANA_ENSSTD'                                   ,&
+       DIMS               = MAPL_DimsTileOnly                                     ,&
+       VLOCATION          = MAPL_VLocationNone                                    ,&
+       RC=STATUS  )
+  VERIFY_(STATUS)
+
+  
   ! Exports for microwave radiative transfer model (mwRTM)
 
   call MAPL_AddExportSpec(GC                                                      ,&
@@ -1537,17 +1610,25 @@ contains
 
     !! export for analysis model diagnostics 
 
-    real, dimension(:),pointer :: SFMC_ana=>null()           ! surface soil moisture
-    real, dimension(:),pointer :: RZMC_ana=>null()           ! rootzone soil moisture
-    real, dimension(:),pointer :: PRMC_ana=>null()           ! profile soil moisture
-    real, dimension(:),pointer :: TPSURF_ana=>null()         ! tpsurf
-    real, dimension(:),pointer :: TP1_ana=>null()            ! tsoil1
+    real, dimension(:),pointer :: SFMC_ana            =>null()           ! surface soil moisture
+    real, dimension(:),pointer :: RZMC_ana            =>null()           ! rootzone soil moisture
+    real, dimension(:),pointer :: PRMC_ana            =>null()           ! profile soil moisture
+    real, dimension(:),pointer :: TPSURF_ana          =>null()           ! tpsurf
+    real, dimension(:),pointer :: TP1_ana             =>null()           ! tsoil1
+    real, dimension(:),pointer :: TSLAND_ana          =>null()           ! total snow water storage
+    real, dimension(:),pointer :: SNOWDP_ana          =>null()           ! total snow depth
+    real, dimension(:),pointer :: TWLAND_ana          =>null()           ! total water storage
+    real, dimension(:),pointer :: TELAND_ana          =>null()           ! total energy storage
 
-    real, dimension(:),pointer :: SFMC_ana_ensstd=>null()    ! surface soil moisture
-    real, dimension(:),pointer :: RZMC_ana_ensstd=>null()    ! rootzone soil moisture
-    real, dimension(:),pointer :: PRMC_ana_ensstd=>null()    ! profile soil moisture
-    real, dimension(:),pointer :: TPSURF_ana_ensstd=>null()  ! tpsurf
-    real, dimension(:),pointer :: TP1_ana_ensstd=>null()     ! tsoil1
+    real, dimension(:),pointer :: SFMC_ana_ensstd     =>null()           ! surface soil moisture
+    real, dimension(:),pointer :: RZMC_ana_ensstd     =>null()           ! rootzone soil moisture
+    real, dimension(:),pointer :: PRMC_ana_ensstd     =>null()           ! profile soil moisture
+    real, dimension(:),pointer :: TPSURF_ana_ensstd   =>null()           ! tpsurf
+    real, dimension(:),pointer :: TP1_ana_ensstd      =>null()           ! tsoil1
+    real, dimension(:),pointer :: TSLAND_ana_ensstd   =>null()           ! total snow water storage
+    real, dimension(:),pointer :: SNOWDP_ana_ensstd   =>null()           ! total snow depth
+    real, dimension(:),pointer :: TWLAND_ana_ensstd   =>null()           ! total water storage
+    real, dimension(:),pointer :: TELAND_ana_ensstd   =>null()           ! total energy storage
 
     !! export for microwave radiative transfer model (mwRTM)
 
@@ -1723,6 +1804,15 @@ contains
     VERIFY_(status)
     call MAPL_GetPointer(export, PRMC_ana,           'WCPR_ANA'          ,rc=status)
     VERIFY_(status)
+    call MAPL_GetPointer(export, TSLAND_ana,         'TSLAND_ANA'        ,rc=status)
+    VERIFY_(status)
+    call MAPL_GetPointer(export, SNOWDP_ana,         'SNOWDP_ANA'        ,rc=status)
+    VERIFY_(status)
+    call MAPL_GetPointer(export, TWLAND_ana,         'TWLAND_ANA'        ,rc=status)
+    VERIFY_(status)
+    call MAPL_GetPointer(export, TELAND_ana,         'TELAND_ANA'        ,rc=status)
+    VERIFY_(status)
+    
     call MAPL_GetPointer(export, TPSURF_ana_ensstd,  'TPSURF_ANA_ENSSTD' ,rc=status)    
     VERIFY_(status)       
     call MAPL_GetPointer(export, TP1_ana_ensstd,     'TP1_ANA_ENSSTD'    ,rc=status)    
@@ -1733,7 +1823,16 @@ contains
     VERIFY_(status)
     call MAPL_GetPointer(export, PRMC_ana_ensstd,    'WCPR_ANA_ENSSTD'   ,rc=status)
     VERIFY_(status)
+    call MAPL_GetPointer(export, TSLAND_ana_ensstd,  'TSLAND_ANA_ENSSTD' ,rc=status)
+    VERIFY_(status)
+    call MAPL_GetPointer(export, SNOWDP_ana_ensstd,  'SNOWDP_ANA_ENSSTD' ,rc=status)
+    VERIFY_(status)
+    call MAPL_GetPointer(export, TWLAND_ana_ensstd,  'TWLAND_ANA_ENSSTD' ,rc=status)
+    VERIFY_(status)
+    call MAPL_GetPointer(export, TELAND_ana_ensstd,  'TELAND_ANA_ENSSTD' ,rc=status)
+    VERIFY_(status)
 
+    
     ! exports for microwave radiative transfer model (mwRTM)
     
     call MAPL_GetPointer(export, MWRTM_VEGOPACITY,  'MWRTM_VEGOPACITY' ,rc=status)
@@ -2066,13 +2165,21 @@ contains
        if(associated(PRMC_ana))           PRMC_ana(:)          = cat_diagS_ensavg(:)%prmc 
        if(associated(TPSURF_ana))         TPSURF_ana(:)        = cat_diagS_ensavg(:)%tsurf
        if(associated(TP1_ana))            TP1_ana(:)           = cat_diagS_ensavg(:)%tp(1) + MAPL_TICE   ! convert to K
-
-       if(associated(SFMC_ana_ensstd))    SFMC_ana_ensstd(:)   = max( cat_diagS_ensstd(:)%sfmc  , 0. )
-       if(associated(RZMC_ana_ensstd))    RZMC_ana_ensstd(:)   = max( cat_diagS_ensstd(:)%rzmc  , 0. )
-       if(associated(PRMC_ana_ensstd))    PRMC_ana_ensstd(:)   = max( cat_diagS_ensstd(:)%prmc  , 0. )
-       if(associated(TPSURF_ana_ensstd))  TPSURF_ana_ensstd(:) = max( cat_diagS_ensstd(:)%tsurf , 0. )
-       if(associated(TP1_ana_ensstd))     TP1_ana_ensstd(:)    = max( cat_diagS_ensstd(:)%tp(1) , 0. ) 
-
+       if(associated(TSLAND_ana))         TSLAND_ana(:)        = cat_diagS_ensavg(:)%totwesn
+       if(associated(SNOWDP_ana))         SNOWDP_ana(:)        = cat_diagS_ensavg(:)%totsndz
+       if(associated(TWLAND_ana))         TWLAND_ana(:)        = cat_diagS_ensavg(:)%twland
+       if(associated(TELAND_ana))         TELAND_ana(:)        = cat_diagS_ensavg(:)%teland
+       
+       if(associated(SFMC_ana_ensstd))    SFMC_ana_ensstd(:)   = max( cat_diagS_ensstd(:)%sfmc   , 0. )
+       if(associated(RZMC_ana_ensstd))    RZMC_ana_ensstd(:)   = max( cat_diagS_ensstd(:)%rzmc   , 0. )
+       if(associated(PRMC_ana_ensstd))    PRMC_ana_ensstd(:)   = max( cat_diagS_ensstd(:)%prmc   , 0. )
+       if(associated(TPSURF_ana_ensstd))  TPSURF_ana_ensstd(:) = max( cat_diagS_ensstd(:)%tsurf  , 0. )
+       if(associated(TP1_ana_ensstd))     TP1_ana_ensstd(:)    = max( cat_diagS_ensstd(:)%tp(1)  , 0. ) 
+       if(associated(TSLAND_ana_ensstd))  TSLAND_ana_ensstd(:) = max( cat_diagS_ensstd(:)%totwesn, 0. ) 
+       if(associated(SNOWDP_ana_ensstd))  SNOWDP_ana_ensstd(:) = max( cat_diagS_ensstd(:)%totsndz, 0. ) 
+       if(associated(TWLAND_ana_ensstd))  TWLAND_ana_ensstd(:) = max( cat_diagS_ensstd(:)%twland , 0. ) 
+       if(associated(TELAND_ana_ensstd))  TELAND_ana_ensstd(:) = max( cat_diagS_ensstd(:)%teland , 0. ) 
+       
        if(associated(MWRTM_VEGOPACITY))   MWRTM_VEGOPACITY(:)  = mwRTM_param(:)%VEGOPACITY
        
        deallocate(cat_progn_tmp)
