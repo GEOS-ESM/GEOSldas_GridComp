@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Changed MATLAB obs scaling scripts to read nc4 ObsFcstAna files ([PR #227](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/227)).
 - In LDASsa_DEFAULT_inputs_ensupd.nml, updated file paths for several obs species, [x,y]corr values for HSAF ASCAT soil moisture obs, and CYGNSS soil moisture obs error std ([PR #235](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/235), [PR #266](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/266)).
 - Miscellaneous performance improvements ([PR #270](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/270)).
+- Changed H SAF ASCAT SM reader QC to reject obs if backscatter40_flag mask 1 (sigma0_usable) is clear, instead of if mask 4 (noise_out_of_limits) is set (H139 sets mask 4 on all obs); read backscatter40_flag as uint16 ([PR #275](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/275)).
   
 ### Fixed
 - CYGNSS L3 SM reader: warn (instead of abort) when daily obs file is missing ([PR #271](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/271)).
