@@ -37,11 +37,13 @@ module clsm_ensdrv_drv_routines
        numprocs
 
   use catchment_model,                  ONLY:     &
-       catch_calc_tsurf
-
+       catch_calc_tsurf,                          &
+       catch_calc_etotl
+  
   use lsm_routines,                     ONLY:     &
        catch_calc_soil_moist,                     &
-       catch_calc_tp
+       catch_calc_tp,                             &
+       catch_calc_wtotl
 
   use StieglitzSnow,                    ONLY:     &
        StieglitzSnow_calc_asnow,                  &
@@ -206,11 +208,14 @@ contains
          cat_diagS%sfmc,   cat_diagS%rzmc,  cat_diagS%prmc)            
     
 
-    ! update snow cover fraction and snow temperatures
+    ! update snow cover fraction, snow temperatures, and total snow mass & depth
     
     call StieglitzSnow_calc_asnow(                                  &
          N_snow, N_catd, catprogn2wesn(N_catd,cat_progn), cat_diagS%asnow )
 
+    cat_diagS%totwesn = 0.
+    cat_diagS%totsndz = 0.
+    
     do ii=1,N_snow
               
        call StieglitzSnow_calc_tpsnow( N_catd,                      &
@@ -220,6 +225,9 @@ contains
             fices )
        
        cat_diagS%tpsn(ii) = cat_diagS%tpsn(ii) + Tzero   ! convert to Kelvin
+
+       cat_diagS%totwesn = cat_diagS%totwesn + cat_progn%wesn(ii)
+       cat_diagS%totsndz = cat_diagS%totsndz + cat_progn%sndz(ii) 
        
     end do
     
@@ -248,7 +256,36 @@ contains
        cat_diagS(:)%tp(ii) = tp(ii,:)
        
     end do
-    
+
+    ! update total water and energy
+
+    call catch_calc_wtotl( N_catd,                                  &
+         cat_param%cdcr2,  cat_param%wpwet,                         &
+         cat_progn%srfexc, cat_progn%rzexc, cat_progn%catdef,       &
+         cat_progn%capac,  cat_progn%wesn,                          &
+         cat_diagS%twland )
+
+    ! NOTE: Internally, catch_calc_etotl calls calc_soil_moist().  Should be cleaned up
+    !       by providing second interface that uses up-to-date results from the
+    !       external call to calc_soil_moist() above.
+
+    call catch_calc_etotl( N_catd,                                  &
+         cat_param%vegcls, cat_param%dzsf,  cat_param%vgwmax,       &
+         cat_param%cdcr1,  cat_param%cdcr2,                         &
+         cat_param%psis,   cat_param%bee,   cat_param%poros,        &
+         cat_param%wpwet,  cat_param%bf1,   cat_param%bf2,          &
+         cat_param%ars1,   cat_param%ars2,  cat_param%ars3,         &
+         cat_param%ara1,   cat_param%ara2,                          &
+         cat_param%ara3,   cat_param%ara4,                          &
+         cat_param%arw1,   cat_param%arw2,                          &
+         cat_param%arw3,   cat_param%arw4,                          &
+         cat_progn%srfexc, cat_progn%rzexc, cat_progn%catdef,       &
+         cat_progn%tc1,    cat_progn%tc2,   cat_progn%tc4,          &
+         cat_progn2wesn(  N_catd,cat_progn),                        &
+         cat_progn2htsn(  N_catd,cat_progn),                        &
+         cat_progn2ghtcnt(N_catd,cat_progn),                        &
+         cat_diagS%teland )
+        
   end subroutine recompute_diagS
   
   ! ********************************************************************
