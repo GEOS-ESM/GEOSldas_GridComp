@@ -362,9 +362,10 @@ contains
        endif
     end if !with_land
 
-    METFORCEAVG   = MAPL_AddChild(gc, name='METFORCEAVG', ss=MetforceAvgSetServices,   rc=status)
-    VERIFY_(status)
     if (with_land) then
+       ! METFORCEAVG averages LANDPERT exports, which are on land_locstream
+       METFORCEAVG = MAPL_AddChild(gc, name='METFORCEAVG', ss=MetforceAvgSetServices,  rc=status)
+       VERIFY_(status)
        LANDAVG    = MAPL_AddChild(gc, name='LANDAVG',     ss=LandAvgSetServices,       rc=status)
        VERIFY_(status)
     endif
@@ -899,13 +900,13 @@ contains
        VERIFY_(status)
     endif
 
-    call MAPL_GetObjectFromGC(      gcs(METFORCEAVG), CHILD_MAPL, rc=status)
-    VERIFY_(status) 
-    ! only land_locstream is averaged.
-    call MAPL_Set(      CHILD_MAPL, LocStream=land_locstream,     rc=status)
-    VERIFY_(status)
-
     if ( with_land) then
+       call MAPL_GetObjectFromGC(   gcs(METFORCEAVG), CHILD_MAPL, rc=status)
+       VERIFY_(status) 
+       ! only land_locstream is averaged.
+       call MAPL_Set(   CHILD_MAPL, LocStream=land_locstream,     rc=status)
+       VERIFY_(status)
+
        call MAPL_GetObjectFromGC(   gcs(LANDAVG),     CHILD_MAPL, rc=status)
        VERIFY_(status) ! CHILD = ens_avg
        call MAPL_Set(   CHILD_MAPL, LocStream=land_locstream,     rc=status)
