@@ -262,7 +262,8 @@ contains
     call catch_calc_wtotl( N_catd,                                  &
          cat_param%cdcr2,  cat_param%wpwet,                         &
          cat_progn%srfexc, cat_progn%rzexc, cat_progn%catdef,       &
-         cat_progn%capac,  cat_progn%wesn,                          &
+         cat_progn%capac,                                           &
+         catprogn2wesn(N_catd,cat_progn),                           &
          cat_diagS%twland )
 
     ! NOTE: Internally, catch_calc_etotl calls calc_soil_moist().  Should be cleaned up
@@ -281,9 +282,9 @@ contains
          cat_param%arw3,   cat_param%arw4,                          &
          cat_progn%srfexc, cat_progn%rzexc, cat_progn%catdef,       &
          cat_progn%tc1,    cat_progn%tc2,   cat_progn%tc4,          &
-         cat_progn2wesn(  N_catd,cat_progn),                        &
-         cat_progn2htsn(  N_catd,cat_progn),                        &
-         cat_progn2ghtcnt(N_catd,cat_progn),                        &
+         catprogn2wesn(  N_catd,cat_progn),                         &
+         catprogn2htsn(  N_catd,cat_progn),                         &
+         catprogn2ghtcnt(N_catd,cat_progn),                         &
          cat_diagS%teland )
         
   end subroutine recompute_diagS
