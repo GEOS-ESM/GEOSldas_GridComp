@@ -356,7 +356,7 @@ contains
     
     ! ---------------------------------------------------------------------------------
     !
-    ! integer, parameter :: N_cat_diagS = 7 + N_gt + N_snow
+    ! integer, parameter :: N_cat_diagS = 11 + N_gt + N_snow
     !
     ! type :: cat_diagS_type
     ! 
@@ -367,6 +367,10 @@ contains
     ! real :: rzmc     ! root zone moisture content
     ! real :: prmc     ! profile moisture content
     ! real :: tsurf    ! mean surface temperature over entire catchment 
+    ! real :: totwesn  ! total snow mass  (layer sum)
+    ! real :: totsndz  ! total snow depth (layer sum)
+    ! real :: twland   ! total land water
+    ! real :: teland   ! total land energy
     ! real, dimension(N_gt)   :: tp     ! temperature of soil layers
     ! real, dimension(N_snow) :: tpsn   ! temperature of snow layers
     

@@ -103,7 +103,7 @@ module catch_types
   ! cat_diagF = diagnostic variables such as "fluxes" that are outputs of subroutine 
   !              catchment() but cannot be computed directly from prognostics only
   
-  integer, parameter :: N_cat_diagS = 7 + N_gt + N_snow
+  integer, parameter :: N_cat_diagS = 11 + N_gt + N_snow
   
   type :: cat_diagS_type
      
@@ -124,6 +124,12 @@ module catch_types
      
      real :: tsurf    ! mean surface temperature over entire catchment 
 
+     real :: totwesn  ! total snow mass  (layer sum)
+     real :: totsndz  ! total snow depth (layer sum)
+     
+     real :: twland   ! total land water
+     real :: teland   ! total land energy
+     
      real, dimension(N_gt)   :: tp     ! temperature of soil layers
      
      real, dimension(N_snow) :: tpsn   ! temperature of snow layers
@@ -414,23 +420,29 @@ contains
     
     integer :: i     ! local
 
-    cat_diagS%ar1    = scalar
-    cat_diagS%ar2    = scalar
+    cat_diagS%ar1     = scalar
+    cat_diagS%ar2     = scalar
 
-    cat_diagS%asnow  = scalar
+    cat_diagS%asnow   = scalar
     
-    cat_diagS%sfmc   = scalar
-    cat_diagS%rzmc   = scalar
-    cat_diagS%prmc   = scalar    
+    cat_diagS%sfmc    = scalar
+    cat_diagS%rzmc    = scalar
+    cat_diagS%prmc    = scalar    
 
-    cat_diagS%tsurf  = scalar
+    cat_diagS%tsurf   = scalar
+
+    cat_diagS%totwesn = scalar  
+    cat_diagS%totsndz = scalar
+
+    cat_diagS%twland  = scalar
+    cat_diagS%teland  = scalar
 
     do i=1,N_gt
-       cat_diagS%tp(i)  = scalar
+       cat_diagS%tp(i)   = scalar
     end do
 
     do i=1,N_snow
-       cat_diagS%tpsn(i)= scalar
+       cat_diagS%tpsn(i) = scalar
     end do
 
   end subroutine scalar2cat_diagS
@@ -499,8 +511,14 @@ contains
     scalar_mult_cat_diagS%rzmc       = scalar * cat_diagS%rzmc   
     scalar_mult_cat_diagS%prmc       = scalar * cat_diagS%prmc   
                                                 
-    scalar_mult_cat_diagS%tsurf      = scalar * cat_diagS%tsurf  
-                                                
+    scalar_mult_cat_diagS%tsurf      = scalar * cat_diagS%tsurf
+    
+    scalar_mult_cat_diagS%totwesn    = scalar * cat_diagS%totwesn
+    scalar_mult_cat_diagS%totsndz    = scalar * cat_diagS%totsndz
+                                                                        
+    scalar_mult_cat_diagS%twland     = scalar * cat_diagS%twland 
+    scalar_mult_cat_diagS%teland     = scalar * cat_diagS%teland 
+    
     do i=1,N_gt                                 
        scalar_mult_cat_diagS%tp(i)   = scalar * cat_diagS%tp(i)  
     end do                                      
@@ -531,7 +549,13 @@ contains
     cat_diagS_mult_cat_diagS%rzmc       = cat_diagS_1%rzmc    * cat_diagS_2%rzmc   
     cat_diagS_mult_cat_diagS%prmc       = cat_diagS_1%prmc    * cat_diagS_2%prmc   
                                                                                    
-    cat_diagS_mult_cat_diagS%tsurf      = cat_diagS_1%tsurf   * cat_diagS_2%tsurf  
+    cat_diagS_mult_cat_diagS%tsurf      = cat_diagS_1%tsurf   * cat_diagS_2%tsurf
+    
+    cat_diagS_mult_cat_diagS%totwesn    = cat_diagS_1%totwesn * cat_diagS_2%totwesn
+    cat_diagS_mult_cat_diagS%totsndz    = cat_diagS_1%totsndz * cat_diagS_2%totsndz
+                                                                                                 
+    cat_diagS_mult_cat_diagS%twland     = cat_diagS_1%twland  * cat_diagS_2%twland 
+    cat_diagS_mult_cat_diagS%teland     = cat_diagS_1%teland  * cat_diagS_2%teland 
                                                                                    
     do i=1,N_gt                                                                    
        cat_diagS_mult_cat_diagS%tp(i)   = cat_diagS_1%tp(i)   * cat_diagS_2%tp(i)  
@@ -611,6 +635,12 @@ contains
     cat_diagS_div_scalar%prmc       = cat_diagS%prmc   / scalar
                                    
     cat_diagS_div_scalar%tsurf      = cat_diagS%tsurf  / scalar
+
+    cat_diagS_div_scalar%totwesn    = cat_diagS%totwesn / scalar
+    cat_diagS_div_scalar%totsndz    = cat_diagS%totsndz / scalar
+                                                              
+    cat_diagS_div_scalar%twland     = cat_diagS%twland  / scalar
+    cat_diagS_div_scalar%teland     = cat_diagS%teland  / scalar
     
     do i=1,N_gt
        cat_diagS_div_scalar%tp(i)   = cat_diagS%tp(i)  / scalar
@@ -678,16 +708,23 @@ contains
 
     integer :: i     ! local
     
-    add_cat_diagS%ar1    =     cat_diagS_1%ar1    +     cat_diagS_2%ar1    
-    add_cat_diagS%ar2    =     cat_diagS_1%ar2    +     cat_diagS_2%ar2    
+    add_cat_diagS%ar1     =     cat_diagS_1%ar1     +     cat_diagS_2%ar1    
+    add_cat_diagS%ar2     =     cat_diagS_1%ar2     +     cat_diagS_2%ar2    
     
-    add_cat_diagS%asnow  =     cat_diagS_1%asnow  +     cat_diagS_2%asnow  
+    add_cat_diagS%asnow   =     cat_diagS_1%asnow   +     cat_diagS_2%asnow  
     
-    add_cat_diagS%sfmc   =     cat_diagS_1%sfmc   +     cat_diagS_2%sfmc  
-    add_cat_diagS%rzmc   =     cat_diagS_1%rzmc   +     cat_diagS_2%rzmc  
-    add_cat_diagS%prmc   =     cat_diagS_1%prmc   +     cat_diagS_2%prmc  
+    add_cat_diagS%sfmc    =     cat_diagS_1%sfmc    +     cat_diagS_2%sfmc  
+    add_cat_diagS%rzmc    =     cat_diagS_1%rzmc    +     cat_diagS_2%rzmc  
+    add_cat_diagS%prmc    =     cat_diagS_1%prmc    +     cat_diagS_2%prmc  
 
-    add_cat_diagS%tsurf  =     cat_diagS_1%tsurf  +     cat_diagS_2%tsurf 
+    add_cat_diagS%tsurf   =     cat_diagS_1%tsurf   +     cat_diagS_2%tsurf
+
+    add_cat_diagS%totwesn =     cat_diagS_1%totwesn +     cat_diagS_2%totwesn
+    add_cat_diagS%totsndz =     cat_diagS_1%totsndz +     cat_diagS_2%totsndz
+                                                                                         
+    add_cat_diagS%twland  =     cat_diagS_1%twland  +     cat_diagS_2%twland 
+    add_cat_diagS%teland  =     cat_diagS_1%teland  +     cat_diagS_2%teland 
+
 
     do i=1,N_gt
        add_cat_diagS%tp(i)  =     cat_diagS_1%tp(i)  +     cat_diagS_2%tp(i)  
@@ -761,8 +798,14 @@ contains
     subtract_cat_diagS%rzmc       = cat_diagS_1%rzmc    - cat_diagS_2%rzmc  
     subtract_cat_diagS%prmc       = cat_diagS_1%prmc    - cat_diagS_2%prmc  
 
-    subtract_cat_diagS%tsurf      = cat_diagS_1%tsurf   - cat_diagS_2%tsurf 
+    subtract_cat_diagS%tsurf      = cat_diagS_1%tsurf   - cat_diagS_2%tsurf
 
+    subtract_cat_diagS%totwesn    = cat_diagS_1%totwesn - cat_diagS_2%totwesn
+    subtract_cat_diagS%totsndz    = cat_diagS_1%totsndz - cat_diagS_2%totsndz
+                                                                                           
+    subtract_cat_diagS%twland     = cat_diagS_1%twland  - cat_diagS_2%twland 
+    subtract_cat_diagS%teland     = cat_diagS_1%teland  - cat_diagS_2%teland 
+    
     do i=1,N_gt
        subtract_cat_diagS%tp(i)   = cat_diagS_1%tp(i)   - cat_diagS_2%tp(i)  
     end do
@@ -835,8 +878,14 @@ contains
     cat_diagS_sqrt%rzmc       = sqrt( cat_diagS%rzmc    ) 
     cat_diagS_sqrt%prmc       = sqrt( cat_diagS%prmc    ) 
                                                           
-    cat_diagS_sqrt%tsurf      = sqrt( cat_diagS%tsurf   ) 
-                                                          
+    cat_diagS_sqrt%tsurf      = sqrt( cat_diagS%tsurf   )
+
+    cat_diagS_sqrt%totwesn    = sqrt( cat_diagS%totwesn )
+    cat_diagS_sqrt%totsndz    = sqrt( cat_diagS%totsndz )
+                                                              
+    cat_diagS_sqrt%twland     = sqrt( cat_diagS%twland  )
+    cat_diagS_sqrt%teland     = sqrt( cat_diagS%teland  ) 
+    
     do i=1,N_gt                                           
        cat_diagS_sqrt%tp(i)   = sqrt( cat_diagS%tp(i)   ) 
     end do                                                
@@ -1390,6 +1439,12 @@ contains
     cat_diagS_max%prmc       = max(scalar, cat_diagS%prmc)
 
     cat_diagS_max%tsurf      = max(scalar, cat_diagS%tsurf)
+
+    cat_diagS_max%totwesn    = max(scalar, cat_diagS%totwesn)
+    cat_diagS_max%totsndz    = max(scalar, cat_diagS%totsndz)
+                                                                   
+    cat_diagS_max%twland     = max(scalar, cat_diagS%twland)
+    cat_diagS_max%teland     = max(scalar, cat_diagS%teland)
 
     do i=1,N_gt
        cat_diagS_max%tp(i)   = max(scalar, cat_diagS%tp(i))
