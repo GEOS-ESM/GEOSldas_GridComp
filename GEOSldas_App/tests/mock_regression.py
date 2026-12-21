@@ -270,6 +270,10 @@ def make_data(root):
         w(os.path.join(rs, 'Y2020', 'M01', crid + '.catch_internal_rst.20200101_2100'), 'catch ' + ens + '\n')
     w(os.path.join(root, 'mwrtm', cres, 'mwRTM_param.nc4'), 'mwrtm cpl\n')
 
+    # BCS tree without land BCs (green, lai, ...) for runs without land
+    w(os.path.join(root, 'bcs_noland', BCS_VERSION, 'geometry', BCS_RES, BCS_RES + '.til'), tile_txt)
+    os.makedirs(os.path.join(root, 'bcs_noland', BCS_VERSION, 'land', BCS_RES), exist_ok=True)
+
     w(os.path.join(root, 'mwrtm', BCS_RES, 'mwRTM_param.nc4'), 'mwrtm\n')
     w(os.path.join(root, 'mwrtm', BCS_RES, 'vegopacity.bin'), 'vegop\n')
     os.makedirs(os.path.join(root, 'met', 'MERRA2'), exist_ok=True)
@@ -355,6 +359,10 @@ def cases(D):
     add('B3_route_merra2', {'RESTART': 'M', 'RUN_ROUTE': '1'}, expect='new_fails')
     add('B5_bad_lsm_choice', {'LSM_CHOICE': '7'}, expect='new_fails')
     add('unknown_site', site='OTHER', expect='new_fails')            # phase 6: early GEOS_SITE check
+    # land BCs (green, lai, ...) are not required without land tiles
+    add('r2_lake_no_land_bcs', {'RESTART': '2', 'TILE_TYPES': '19',
+                                'BCS_PATH': os.path.join(D['root'], 'bcs_noland', BCS_VERSION)},
+        expect='ref_fails')
     return C
 
 
