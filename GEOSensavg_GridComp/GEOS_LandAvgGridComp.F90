@@ -716,6 +716,15 @@ contains
     VLOCATION          = MAPL_VLocationNone          ,&
                                            RC=STATUS  )
   VERIFY_(STATUS)
+  
+  call MAPL_AddExportSpec(GC,                    &
+    LONG_NAME          = 'snow_depth_within_snow_covered_area_fraction_on_land_ensstd'         ,&
+    UNITS              = 'm'                         ,&
+    SHORT_NAME         = 'SNOWDP_ENSSTD'             ,&
+    DIMS               = MAPL_DimsTileOnly           ,&
+    VLOCATION          = MAPL_VLocationNone          ,&
+                                           RC=STATUS  )
+  VERIFY_(STATUS)
 
   call MAPL_AddExportSpec(GC,                    &
     LONG_NAME          = 'soil_wetness_surface'      ,&
@@ -1354,7 +1363,6 @@ contains
                                            RC=STATUS  )
   VERIFY_(STATUS)
 
-
   call MAPL_AddExportSpec(GC,                    &
     SHORT_NAME         = 'TWLAND',                    &
     LONG_NAME          = 'total_water_storage_land',  &
@@ -1364,6 +1372,14 @@ contains
                                            RC=STATUS  )
   VERIFY_(STATUS)
 
+  call MAPL_AddExportSpec(GC,                    &
+    SHORT_NAME         = 'TWLAND_ENSSTD',             &
+    LONG_NAME          = 'total_water_storage_land_ensstd',  &
+    UNITS              = 'kg m-2',                    &
+    DIMS               = MAPL_DimsTileOnly,           &
+    VLOCATION          = MAPL_VLocationNone,          &
+                                           RC=STATUS  )
+  VERIFY_(STATUS)
 
   call MAPL_AddExportSpec(GC,                    &
     SHORT_NAME         = 'TELAND',                    &
@@ -1375,8 +1391,26 @@ contains
   VERIFY_(STATUS)
 
   call MAPL_AddExportSpec(GC,                    &
+    SHORT_NAME         = 'TELAND_ENSSTD',             &
+    LONG_NAME          = 'Total_energy_storage_land_ensstd', &
+    UNITS              = 'J m-2',                     &
+    DIMS               = MAPL_DimsTileOnly,           &
+    VLOCATION          = MAPL_VLocationNone,          &
+                                           RC=STATUS  )
+  VERIFY_(STATUS)
+
+  call MAPL_AddExportSpec(GC,                    &
     SHORT_NAME         = 'TSLAND',                    &
     LONG_NAME          = 'Total_snow_storage_land',   &
+    UNITS              = 'kg m-2',                    &
+    DIMS               = MAPL_DimsTileOnly,           &
+    VLOCATION          = MAPL_VLocationNone,          &
+                                           RC=STATUS  )
+  VERIFY_(STATUS)
+  
+  call MAPL_AddExportSpec(GC,                    &
+    SHORT_NAME         = 'TSLAND_ENSSTD',             &
+    LONG_NAME          = 'Total_snow_storage_land_ensstd',   &
     UNITS              = 'kg m-2',                    &
     DIMS               = MAPL_DimsTileOnly,           &
     VLOCATION          = MAPL_VLocationNone,          &
@@ -1831,7 +1865,7 @@ contains
     real, dimension(:),pointer :: FRUST,FRUST_enavg
     real, dimension(:),pointer :: FRWLT,FRWLT_enavg
     real, dimension(:),pointer :: SNOWMASS,SNOWMASS_enavg
-    real, dimension(:),pointer :: SNOWDP,SNOWDP_enavg
+    real, dimension(:),pointer :: SNOWDP,SNOWDP_enavg,SNOWDP_enstd
     real, dimension(:),pointer :: WET1,WET1_enavg
     real, dimension(:),pointer :: WET2,WET2_enavg
     real, dimension(:),pointer :: WET3,WET3_enavg
@@ -1898,9 +1932,9 @@ contains
     real, dimension(:),pointer :: GHLAND,GHLAND_enavg
     real, dimension(:),pointer :: GHTSKIN,GHTSKIN_enavg
     real, dimension(:),pointer :: SMLAND,SMLAND_enavg
-    real, dimension(:),pointer :: TWLAND,TWLAND_enavg
-    real, dimension(:),pointer :: TELAND,TELAND_enavg
-    real, dimension(:),pointer :: TSLAND,TSLAND_enavg
+    real, dimension(:),pointer :: TWLAND,TWLAND_enavg,TWLAND_enstd
+    real, dimension(:),pointer :: TELAND,TELAND_enavg,TELAND_enstd
+    real, dimension(:),pointer :: TSLAND,TSLAND_enavg,TSLAND_enstd
     real, dimension(:),pointer :: DWLAND,DWLAND_enavg
     real, dimension(:),pointer :: DHLAND,DHLAND_enavg
     real, dimension(:),pointer :: SPLAND,SPLAND_enavg
@@ -2420,6 +2454,8 @@ contains
     VERIFY_(status)
     call MAPL_GetPointer(export, SNOWDP_enavg,  'SNOWDP' ,rc=status)
     VERIFY_(status)
+    call MAPL_GetPointer(export, SNOWDP_enstd,  'SNOWDP_ENSSTD' ,rc=status)
+    VERIFY_(status)
     call MAPL_GetPointer(export, WET1_enavg,  'WET1' ,rc=status)
     VERIFY_(status)
     call MAPL_GetPointer(export, WET2_enavg,  'WET2' ,rc=status)
@@ -2562,9 +2598,15 @@ contains
     VERIFY_(status)
     call MAPL_GetPointer(export, TWLAND_enavg,  'TWLAND' ,rc=status)
     VERIFY_(status)
+    call MAPL_GetPointer(export, TWLAND_enstd,  'TWLAND_ENSSTD' ,rc=status)
+    VERIFY_(status)
     call MAPL_GetPointer(export, TELAND_enavg,  'TELAND' ,rc=status)
     VERIFY_(status)
+    call MAPL_GetPointer(export, TELAND_enstd,  'TELAND_ENSSTD' ,rc=status)
+    VERIFY_(status)
     call MAPL_GetPointer(export, TSLAND_enavg,  'TSLAND' ,rc=status)
+    VERIFY_(status)
+    call MAPL_GetPointer(export, TSLAND_enstd,  'TSLAND_ENSSTD' ,rc=status)
     VERIFY_(status)
     call MAPL_GetPointer(export, DWLAND_enavg,  'DWLAND' ,rc=status)
     VERIFY_(status)
@@ -2885,6 +2927,8 @@ contains
         SNOWMASS_enavg = SNOWMASS_enavg + SNOWMASS
     if(associated(SNOWDP_enavg) .and. associated(SNOWDP))   & 
         SNOWDP_enavg = SNOWDP_enavg + SNOWDP
+    if(associated(SNOWDP_enstd) .and. associated(SNOWDP))   & 
+        SNOWDP_enstd = SNOWDP_enstd + SNOWDP*SNOWDP
     if(associated(WET1_enavg) .and. associated(WET1))   & 
         WET1_enavg = WET1_enavg + WET1
     if(associated(WET2_enavg) .and. associated(WET2))   & 
@@ -3027,10 +3071,16 @@ contains
         SMLAND_enavg = SMLAND_enavg + SMLAND
     if(associated(TWLAND_enavg) .and. associated(TWLAND))   & 
         TWLAND_enavg = TWLAND_enavg + TWLAND
+    if(associated(TWLAND_enstd) .and. associated(TWLAND))   & 
+        TWLAND_enstd = TWLAND_enstd + TWLAND*TWLAND
     if(associated(TELAND_enavg) .and. associated(TELAND))   & 
         TELAND_enavg = TELAND_enavg + TELAND
+    if(associated(TELAND_enstd) .and. associated(TELAND))   & 
+        TELAND_enstd = TELAND_enstd + TELAND*TELAND
     if(associated(TSLAND_enavg) .and. associated(TSLAND))   & 
         TSLAND_enavg = TSLAND_enavg + TSLAND
+    if(associated(TSLAND_enstd) .and. associated(TSLAND))   & 
+        TSLAND_enstd = TSLAND_enstd + TSLAND*TSLAND
     if(associated(DWLAND_enavg) .and. associated(DWLAND))   & 
         DWLAND_enavg = DWLAND_enavg + DWLAND
     if(associated(DHLAND_enavg) .and. associated(DHLAND))   & 
@@ -3185,6 +3235,11 @@ contains
         end if
         if(associated(SNOWMASS_enavg)) SNOWMASS_enavg = SNOWMASS_enavg/NUM_ENSEMBLE
         if(associated(SNOWDP_enavg)) SNOWDP_enavg = SNOWDP_enavg/NUM_ENSEMBLE
+        if((NUM_ENSEMBLE>1) .and. associated(SNOWDP_enstd) .and. associated(SNOWDP_enavg)) then
+           SNOWDP_enstd = max( sqrt( SNOWDP_enstd/Nm1 - NdivNm1*(SNOWDP_enavg**2) ), 0. ) 
+        else if (associated(SNOWDP_enstd)) then
+           SNOWDP_enstd = MAPL_UNDEF
+        end if
         if(associated(WET1_enavg)) WET1_enavg = WET1_enavg/NUM_ENSEMBLE
         if(associated(WET2_enavg)) WET2_enavg = WET2_enavg/NUM_ENSEMBLE
         if(associated(WET3_enavg)) WET3_enavg = WET3_enavg/NUM_ENSEMBLE
@@ -3274,8 +3329,23 @@ contains
         if(associated(GHTSKIN_enavg)) GHTSKIN_enavg = GHTSKIN_enavg/NUM_ENSEMBLE
         if(associated(SMLAND_enavg)) SMLAND_enavg = SMLAND_enavg/NUM_ENSEMBLE
         if(associated(TWLAND_enavg)) TWLAND_enavg = TWLAND_enavg/NUM_ENSEMBLE
+        if((NUM_ENSEMBLE>1) .and. associated(TWLAND_enstd) .and. associated(TWLAND_enavg)) then
+           TWLAND_enstd = max( sqrt( TWLAND_enstd/Nm1 - NdivNm1*(TWLAND_enavg**2) ), 0. ) 
+        else if (associated(TWLAND_enstd)) then
+           TWLAND_enstd = MAPL_UNDEF
+        end if
         if(associated(TELAND_enavg)) TELAND_enavg = TELAND_enavg/NUM_ENSEMBLE
+        if((NUM_ENSEMBLE>1) .and. associated(TELAND_enstd) .and. associated(TELAND_enavg)) then
+           TELAND_enstd = max( sqrt( TELAND_enstd/Nm1 - NdivNm1*(TELAND_enavg**2) ), 0. ) 
+        else if (associated(TELAND_enstd)) then
+           TELAND_enstd = MAPL_UNDEF
+        end if
         if(associated(TSLAND_enavg)) TSLAND_enavg = TSLAND_enavg/NUM_ENSEMBLE
+        if((NUM_ENSEMBLE>1) .and. associated(TSLAND_enstd) .and. associated(TSLAND_enavg)) then
+           TSLAND_enstd = max( sqrt( TSLAND_enstd/Nm1 - NdivNm1*(TSLAND_enavg**2) ), 0. ) 
+        else if (associated(TSLAND_enstd)) then
+           TSLAND_enstd = MAPL_UNDEF
+        end if
         if(associated(DWLAND_enavg)) DWLAND_enavg = DWLAND_enavg/NUM_ENSEMBLE
         if(associated(DHLAND_enavg)) DHLAND_enavg = DHLAND_enavg/NUM_ENSEMBLE
         if(associated(SPLAND_enavg)) SPLAND_enavg = SPLAND_enavg/NUM_ENSEMBLE
