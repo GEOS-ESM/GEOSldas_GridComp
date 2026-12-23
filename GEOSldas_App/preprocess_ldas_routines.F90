@@ -1589,12 +1589,14 @@ contains
                                iTable=iTable, rTable=rTable, N_PfafCat=N_PfafCat, rc=status)
       do n = 1, n_tiles
         if (any(tile_types == iTable(n,0))) then
-           if (f2g(f_id) /= n) then
+           if (f_id > size(f2g)) then
+              ! all in-domain tiles found; exclude any remaining tiles of selected types
+              iTable(n,0) = iTable(n,0) + ExcludeFromDomain
+           else if (f2g(f_id) /= n) then
               iTable(n,0) = iTable(n,0) + ExcludeFromDomain
            else
               f_id = f_id + 1
-              if (f_id > size(f2g)) exit
-          endif
+           endif
         endif
       enddo
 
