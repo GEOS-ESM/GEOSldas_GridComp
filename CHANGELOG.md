@@ -46,7 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed segmentation fault in the generation of perturbations when MKL is not available (e.g., macOS builds) ([PR #255](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/255)).
 - Fixed `process_hist.csh` for BSD `sed` (macOS) ([PR #255](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/255)).
 - Fixed layout-dependency of ObsFcstAna output and EnKF obs order ([PR #265](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/265)).
-  
+- Fixed setup of simulations that do not include land tiles ([PR #277](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/277)).
+
 ### Removed
 - Removed support for Cascade Lake nodes after decommissioning ([PR #272](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/272)).
 
