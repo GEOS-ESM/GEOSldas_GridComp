@@ -353,15 +353,17 @@ class LdasConfig:
            self.ExeInputs['TILING_FILE'] =  txt_tile[0]
         if tile_file_format.upper() == 'DEFAULT' : self.ExeInputs['TILING_FILE'] = (txt_tile+nc4_tile)[-1]
 
-        self.ExeInputs['GRN_FILE']    = glob_first(inpdir_ + 'green_clim_*.data'+land_domain_ , 'GRN_FILE')
-        self.ExeInputs['LAI_FILE']    = glob_first(inpdir_ + 'lai_clim_*.data'  +land_domain_ , 'LAI_FILE')
-        tmp_ = glob.glob(inpdir_ + 'lnfm_clim_*.data'+land_domain_)
-        if (len(tmp_) ==1) :
-           self.ExeInputs['LNFM_FILE'] = tmp_[0]
+        # land BCs are needed only when running with land
+        if self.with_land :
+           self.ExeInputs['GRN_FILE']    = glob_first(inpdir_ + 'green_clim_*.data'+land_domain_ , 'GRN_FILE')
+           self.ExeInputs['LAI_FILE']    = glob_first(inpdir_ + 'lai_clim_*.data'  +land_domain_ , 'LAI_FILE')
+           tmp_ = glob.glob(inpdir_ + 'lnfm_clim_*.data'+land_domain_)
+           if (len(tmp_) ==1) :
+              self.ExeInputs['LNFM_FILE'] = tmp_[0]
 
-        self.ExeInputs['NDVI_FILE']   = glob_first(inpdir_ + 'ndvi_clim_*.data'+land_domain_ , 'NDVI_FILE')
-        self.ExeInputs['NIRDF_FILE']  = glob_first(inpdir_ + 'nirdf_*.dat'     +land_domain_ , 'NIRDF_FILE')
-        self.ExeInputs['VISDF_FILE']  = glob_first(inpdir_ + 'visdf_*.dat'     +land_domain_ , 'VISDF_FILE')
+           self.ExeInputs['NDVI_FILE']   = glob_first(inpdir_ + 'ndvi_clim_*.data'+land_domain_ , 'NDVI_FILE')
+           self.ExeInputs['NIRDF_FILE']  = glob_first(inpdir_ + 'nirdf_*.dat'     +land_domain_ , 'NIRDF_FILE')
+           self.ExeInputs['VISDF_FILE']  = glob_first(inpdir_ + 'visdf_*.dat'     +land_domain_ , 'VISDF_FILE')
 
         # assigning Gridname (read_gridname handles *.til, *.nc4, and trailing '.domain')
         if 'GRIDNAME' not in self.ExeInputs :
