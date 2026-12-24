@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Changed MATLAB obs scaling scripts to read nc4 ObsFcstAna files ([PR #227](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/227)).
 - In LDASsa_DEFAULT_inputs_ensupd.nml, updated file paths for several obs species, [x,y]corr values for HSAF ASCAT soil moisture obs, and CYGNSS soil moisture obs error std ([PR #235](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/235), [PR #266](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/266)).
 - Miscellaneous performance improvements ([PR #270](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/270)).
+- Changed H SAF ASCAT SM reader QC to reject obs if backscatter40_flag mask 1 (sigma0_usable) is clear, instead of if mask 4 (noise_out_of_limits) is set (H139 sets mask 4 on all obs); read backscatter40_flag as uint16 ([PR #275](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/275)).
   
 ### Fixed
 - CYGNSS L3 SM reader: warn (instead of abort) when daily obs file is missing ([PR #271](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/271)).
@@ -45,7 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed segmentation fault in the generation of perturbations when MKL is not available (e.g., macOS builds) ([PR #255](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/255)).
 - Fixed `process_hist.csh` for BSD `sed` (macOS) ([PR #255](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/255)).
 - Fixed layout-dependency of ObsFcstAna output and EnKF obs order ([PR #265](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/265)).
-  
+- Fixed setup of simulations that do not include land tiles ([PR #277](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/277)).
+
 ### Removed
 - Removed support for obsolete ASCAT_MET[x]_SM obs species to avoid dependency on BUFR and NCEP_Shared ([PR #250](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/250)).
 - Removed support for Cascade Lake nodes after decommissioning ([PR #272](https://github.com/GEOS-ESM/GEOSldas_GridComp/pull/272)).

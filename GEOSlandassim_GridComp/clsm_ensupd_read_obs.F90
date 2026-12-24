@@ -2213,7 +2213,14 @@ contains
     !   topographic_complexity            >= thr_topo    (10%)  -> reject
     !   subsurface_scattering_probability >= thr_subsfc  ( 5%)  -> reject (new w.r.t. "EUMETSAT" product)
     !   surface_soil_moisture_sensitivity <= thr_sens   (1 dB)  -> reject (new w.r.t. "EUMETSAT" product)
-    !   backscatter40_flag bit 4 (noise_out_of_limits)          -> reject (new w.r.t. "EUMETSAT" product)
+    !   backscatter40_flag mask 1 (sigma0_usable) clear         -> reject (new w.r.t. "EUMETSAT" product)
+    !
+    ! backscatter40_flag masks 2 (sigma0_slightly_degraded) and 4 (sigma0_noise_out_of_limits)
+    ! are not used.  In H139 (and H SAF NRT products) since Jan 2025, masks 2 and 4 are set on all
+    ! obs (H SAF processor bug, confirmed by H SAF helpdesk, 16 Dec 2026).  In H121, obs with mask 4
+    ! set were found to be as good as obs without, whereas obs with mask 1 clear (always with mask 2
+    ! set) have larger errors.  H SAF recommends screening on backscatter40_flag mask 1 together with
+    ! processing_flag mask 2.
     !
     ! SM output is degree of saturation as a fraction [0,1].
     !
@@ -2228,6 +2235,8 @@ contains
     !
     ! A. Fox, reichle, Jun 2026
     ! amfox, 5 Nov 2026 - added obslog output
+    ! amfox, 16 Dec 2026 - backscatter40_flag QC: reject if mask 1 (sigma0_usable) is clear, no longer
+    !                      reject if mask 4 (noise_out_of_limits) is set (H139: mask 4 set on all obs)
     !
     ! --------------------------------------------------------------------
 
@@ -2288,7 +2297,7 @@ contains
     real,         parameter :: thr_subsfc  =  5.                      ! [%]
     real,         parameter :: thr_sens    =  1.0                     ! [dB] reject if SSM sensitivity <= 1 dB
 
-    integer(1),   parameter :: bsflag_bad_bits = 4_1                  ! noise_out_of_limits
+    integer,      parameter :: bsflag_usable   = 1                    ! backscatter40_flag mask 1 (sigma0_usable)
 
     ! thinning: minimum distance between tile super-obs (~resolution of the product)
 
@@ -2339,7 +2348,7 @@ contains
     integer(2), allocatable :: ssm_raw(:)
     integer(1), allocatable :: sflag_raw(:)    ! surface_flag                      (NC_UBYTE  -> int8)
     integer(1), allocatable :: pflag_raw(:)    ! processing_flag                   (NC_UBYTE  -> int8)
-    integer(1), allocatable :: bsflag_raw(:)   ! backscatter40_flag                (NC_UBYTE)
+    integer,    allocatable :: bsflag_raw(:)   ! backscatter40_flag                (NC_USHORT -> int32)
     integer(1), allocatable :: wetland_raw(:)  ! wetland_fraction                  (NC_BYTE)
     integer(1), allocatable :: topo_raw(:)     ! topographic_complexity            (NC_BYTE)
     integer(1), allocatable :: subsfc_raw(:)   ! subsurface_scattering_probability (NC_BYTE)
@@ -2607,8 +2616,8 @@ contains
           ! skip if model or sigma0 not usable (processing_flag bits 0x01 | 0x02)
           if (iand(pflag_raw(ii), 3_1) /= 0_1) cycle
 
-          ! skip if backscatter at 40 deg is noisy
-          if (iand(bsflag_raw(ii), bsflag_bad_bits) /= 0_1) cycle
+          ! skip if backscatter at 40 deg is not usable (backscatter40_flag mask 1 clear)
+          if (iand(bsflag_raw(ii), bsflag_usable) == 0) cycle
 
           ! skip if wetland fraction is missing or above threshold
           if (int(wetland_raw(ii)) < 0 .or. int(wetland_raw(ii)) >= int(thr_wetland)) cycle
