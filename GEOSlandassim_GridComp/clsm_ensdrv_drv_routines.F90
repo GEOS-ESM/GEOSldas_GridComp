@@ -15,9 +15,13 @@ module clsm_ensdrv_drv_routines
        Tzero  => MAPL_TICE
   
   use catch_constants,                  ONLY:     &
-       N_snow => CATCH_N_SNOW,                    &
-       N_gt   => CATCH_N_GT
-
+       N_snow  => CATCH_N_SNOW,                   &
+       N_gt    => CATCH_N_GT,                     &
+       CSOIL_1 => CATCH_CSOIL_1
+  
+  use SURFPARAMS,                       ONLY:     &
+       CSOIL_2 
+  
   use catch_incr,                       ONLY:     &
        check_catch_progn
   
@@ -179,7 +183,9 @@ contains
     
     ! local variables
     
-    integer :: ii
+    integer :: ii, nn
+
+    real    :: csoil
     
     real, dimension(     N_catd) :: ar4, fices
     
@@ -206,13 +212,40 @@ contains
          cat_progn%srfexc, cat_progn%rzexc, cat_progn%catdef,       &
          cat_diagS%ar1,    cat_diagS%ar2,   ar4,                    &
          cat_diagS%sfmc,   cat_diagS%rzmc,  cat_diagS%prmc)            
-    
 
-    ! update snow cover fraction, snow temperatures, and total snow mass & depth
+
+    ! update soil heat content in top 3m ("top3m" excludes bottom ght layer to avoid precision issues in layer sum)
+    !
+    !   soilheattop3m = csoil*tsurf_excl_snow + sum( ght(1:5) )
+
+    ! future cleanup: make soilheattop3m optional output from subroutine catch_calc_etotl()
+
+    cat_diagS%soilheattop3m = cat_diagS%ar1*cat_progn%tc1 + cat_diagS%ar2*cat_progn%tc2 + ar4*cat_progn%tc4     ! a.k.a. tsurf_excl_snow
+    
+    do nn=1,N_catd
+       
+       if (cat_param(nn)%vegcls==1) then
+          csoil = CSOIL_1
+       else
+          csoil = CSOIL_2
+       end if
+       
+       cat_diagS(nn)%soilheattop3m = csoil*cat_diagS(nn)%soilheattop3m
+       
+    end do
+
+    do ii=1,N_gt-1
+              
+       cat_diagS%soilheattop3m = cat_diagS%soilheattop3m + cat_progn%ght(ii)
+       
+    end do
+
+    ! update snow cover fraction, snow temperatures, and total snow heat, mass, & depth
     
     call StieglitzSnow_calc_asnow(                                  &
          N_snow, N_catd, catprogn2wesn(N_catd,cat_progn), cat_diagS%asnow )
 
+    cat_diagS%tothtsn = 0.
     cat_diagS%totwesn = 0.
     cat_diagS%totsndz = 0.
     
@@ -226,6 +259,7 @@ contains
        
        cat_diagS%tpsn(ii) = cat_diagS%tpsn(ii) + Tzero   ! convert to Kelvin
 
+       cat_diagS%tothtsn = cat_diagS%tothtsn + cat_progn%htsn(ii)
        cat_diagS%totwesn = cat_diagS%totwesn + cat_progn%wesn(ii)
        cat_diagS%totsndz = cat_diagS%totsndz + cat_progn%sndz(ii) 
        
