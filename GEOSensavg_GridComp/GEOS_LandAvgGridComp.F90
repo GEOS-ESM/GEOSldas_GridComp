@@ -1,9 +1,12 @@
 #include "MAPL_Generic.h"
 
 module GEOS_LandAvgGridCompMod
+  
   use ESMF
   use MAPL_Mod
-  use catch_constants, only: DZGT => CATCH_DZGT
+
+  use catch_constants, only: DZGT            => CATCH_DZGT
+
   use catch_types,     only: cat_progn_type
   use catch_types,     only: cat_param_type
 
@@ -18,17 +21,19 @@ module GEOS_LandAvgGridCompMod
   public :: catch_param
 
   integer            :: NUM_ENSEMBLE
-  integer            :: collect_land_counter
-  integer, parameter :: NUM_SUBTILES=4
+  integer            :: collect_land_counter                        ! to keep track of ensemble members
+  integer, parameter :: NUM_SUBTILES = 4                            ! originally defined in GEOS_CatchGridComp.F90
   real               :: enavg_nodata_threshold
 
   type(cat_progn_type), dimension(:,:), allocatable :: catch_progn
   type(cat_param_type), dimension(:  ), allocatable :: catch_param  ! 1d only, assumes no parameter perturbations!
   
-  
 contains
-  
+
+  ! ------------------------------------------------------------------------------------------------------
+    
   subroutine SetServices(gc, rc)
+    
     type(ESMF_GridComp), intent(inout) :: gc ! gridded component
     integer, optional                  :: rc ! return code
 
@@ -1363,6 +1368,43 @@ contains
                                            RC=STATUS  )
   VERIFY_(STATUS)
 
+  call MAPL_AddExportSpec(GC,                         &
+    SHORT_NAME         = 'SOILHEATTOP3M',             &
+    LONG_NAME          = 'soil_heat_content_in_top_3m',  &
+    UNITS              = 'J m-2',                     &
+    DIMS               = MAPL_DimsTileOnly,           &
+    VLOCATION          = MAPL_VLocationNone,          &
+                                           RC=STATUS  )
+  VERIFY_(STATUS)
+
+  call MAPL_AddExportSpec(GC,                         &
+    SHORT_NAME         = 'SOILHEATTOP3M_ENSSTD',      &
+    LONG_NAME          = 'soil_heat_content_in_top_3m_ensstd',  &
+    UNITS              = 'J m-2',                     &
+    DIMS               = MAPL_DimsTileOnly,           &
+    VLOCATION          = MAPL_VLocationNone,          &
+                                           RC=STATUS  )
+  VERIFY_(STATUS)
+
+
+  call MAPL_AddExportSpec(GC,                         &
+    SHORT_NAME         = 'SNOWHEATLAND',              &
+    LONG_NAME          = 'snow_heat_content_on_land', &
+    UNITS              = 'J m-2',                     &
+    DIMS               = MAPL_DimsTileOnly,           &
+    VLOCATION          = MAPL_VLocationNone,          &
+                                           RC=STATUS  )
+  VERIFY_(STATUS)
+
+  call MAPL_AddExportSpec(GC,                         &
+    SHORT_NAME         = 'SNOWHEATLAND_ENSSTD',       &
+    LONG_NAME          = 'snow_heat_content_on_land_ensstd',  &
+    UNITS              = 'J m-2',                     &
+    DIMS               = MAPL_DimsTileOnly,           &
+    VLOCATION          = MAPL_VLocationNone,          &
+                                           RC=STATUS  )
+  VERIFY_(STATUS)
+
   call MAPL_AddExportSpec(GC,                    &
     SHORT_NAME         = 'TWLAND',                    &
     LONG_NAME          = 'total_water_storage_land',  &
@@ -1704,6 +1746,7 @@ contains
   ! -------------------------------------------------------------------------------------------
 
   subroutine Initialize(gc, import, export, clock, rc)
+
     type(ESMF_GridComp), intent(inout) :: gc     ! Gridded component
     type(ESMF_State),    intent(inout) :: import ! Import state
     type(ESMF_State),    intent(inout) :: export ! Export state
@@ -1760,8 +1803,24 @@ contains
 
   end subroutine Initialize
 
+  ! ------------------------------------------------------------------------------------------------------
   
   subroutine Collect_land_ens(gc, import, export, clock, rc)
+
+    ! 
+    ! For select export variables, compute ensemble average and std-dev.
+    ! Also fill (ensemble) cat_progn structure.
+    !
+    ! Subroutine is structured as follows:
+    ! 1.) declare import and export pointers
+    ! 2.) get import pointers
+    ! 3.) get export pointers
+    ! 4.) if (ens) counter==0, initialize enavg & enstd
+    ! 5.) add current member into enavg & enstd (if variable is associated)
+    ! 6.) increment counter
+    ! 7.) add current member into (ens) cat_progn structure
+    ! 8.) if (ens) counter==N_ens, finalize enavg & enstd (if variable is associated), reset counter to zero
+        
     type(ESMF_GridComp), intent(inout) :: gc     ! Gridded component
     type(ESMF_State),    intent(inout) :: import ! Import state
     type(ESMF_State),    intent(inout) :: export ! Export state
@@ -1776,6 +1835,10 @@ contains
     ! MAPL variables
     type(MAPL_MetaComp), pointer :: MAPL=>null() ! MAPL obj
 
+    ! +++++++++++++++++++++++++++++++++++++++++
+    !
+    ! 1.) declare import and export pointers
+    
     real, pointer :: poros(:) =>null()
     real, pointer :: cond(:) =>null()
     real, pointer :: psis(:) =>null()
@@ -1809,8 +1872,7 @@ contains
 
     real, pointer :: in_lai(:) =>null()
     real, pointer :: out_lai(:) =>null()
-
-
+    
     real, dimension(:,:),pointer :: TC,TC_enavg
     real, dimension(:,:),pointer :: QC,QC_enavg
     real, dimension(:),pointer :: CAPAC,CAPAC_enavg
@@ -1932,6 +1994,8 @@ contains
     real, dimension(:),pointer :: GHLAND,GHLAND_enavg
     real, dimension(:),pointer :: GHTSKIN,GHTSKIN_enavg
     real, dimension(:),pointer :: SMLAND,SMLAND_enavg
+    real, dimension(:),pointer :: SOILHEATTOP3M,SOILHEATTOP3M_enavg,SOILHEATTOP3M_enstd 
+    real, dimension(:),pointer :: SNOWHEATLAND,SNOWHEATLAND_enavg,SNOWHEATLAND_enstd    
     real, dimension(:),pointer :: TWLAND,TWLAND_enavg,TWLAND_enstd
     real, dimension(:),pointer :: TELAND,TELAND_enavg,TELAND_enstd
     real, dimension(:),pointer :: TSLAND,TSLAND_enavg,TSLAND_enstd
@@ -1967,7 +2031,7 @@ contains
     real, dimension(:), pointer :: CNBURN,  CNBURN_enavg
     real, dimension(:), pointer :: CNFSEL,  CNFSEL_enavg
 
-    real ::  Nm1, NdivNm1    
+    real                        :: Nm1, NdivNm1
 
     ! Get my name and setup traceback handle
     call ESMF_GridCompget(gc, name=comp_name, rc=status)
@@ -1985,6 +2049,10 @@ contains
     call MAPL_TimerOn(MAPL, "TOTAL")
     call MAPL_TimerOn(MAPL, "Collect_land")
 
+    ! +++++++++++++++++++++++++++++++++++++++++
+    !
+    ! 2.) get import pointers
+    
     call MAPL_GetPointer(import, poros,  'POROS' , rc=status)
     VERIFY_(status)
     call MAPL_GetPointer(import, cond,  'COND' , rc=status)
@@ -2312,8 +2380,10 @@ contains
     VERIFY_(status)
     call MAPL_GetPointer(import, PEATCLSM_FSWCHANGE, 'PEATCLSM_FSWCHANGE'  ,rc=status)
     VERIFY_(status)
-    call MAPL_GetPointer(import, ITY,  'ITY' ,rc=status)
-    VERIFY_(status)
+
+    ! redundant, commented out 30 Dec 2026, rreichle
+    !call MAPL_GetPointer(import, ITY,  'ITY' ,rc=status)
+    !VERIFY_(status)
 
     ! CatchCN-specific variables (not available in standard Catch)
     
@@ -2340,7 +2410,9 @@ contains
     call MAPL_GetPointer(import, CNBURN ,   'CNBURN',   notFoundOK=.true.,  _RC)
     call MAPL_GetPointer(import, CNFSEL ,   'CNFSEL',   notFoundOK=.true.,  _RC)
 
-
+    ! +++++++++++++++++++++++++++++++++++++++++
+    !    
+    ! 3.) get export pointers
 
     call MAPL_GetPointer(export, TC_enavg,  'TC' ,rc=status)
     VERIFY_(status)
@@ -2596,6 +2668,14 @@ contains
     VERIFY_(status)
     call MAPL_GetPointer(export, SMLAND_enavg,  'SMLAND' ,rc=status)
     VERIFY_(status)
+    call MAPL_GetPointer(export, SOILHEATTOP3M_enavg,  'SOILHEATTOP3M' ,rc=status)
+    VERIFY_(status)
+    call MAPL_GetPointer(export, SOILHEATTOP3M_enstd,  'SOILHEATTOP3M_ENSSTD' ,rc=status)
+    VERIFY_(status)
+    call MAPL_GetPointer(export, SNOWHEATLAND_enavg,  'SNOWHEATLAND' ,rc=status)
+    VERIFY_(status)
+    call MAPL_GetPointer(export, SNOWHEATLAND_enstd,  'SNOWHEATLAND_ENSSTD' ,rc=status)
+    VERIFY_(status)
     call MAPL_GetPointer(export, TWLAND_enavg,  'TWLAND' ,rc=status)
     VERIFY_(status)
     call MAPL_GetPointer(export, TWLAND_enstd,  'TWLAND_ENSSTD' ,rc=status)
@@ -2651,6 +2731,11 @@ contains
     call MAPL_GetPointer(export,  CNFSEL_enavg  ,   'CNFSEL', _RC)
 
     out_lai = in_lai
+
+    ! +++++++++++++++++++++++++++++++++++++++++
+    !
+    ! 4.) if (ens) counter==0, initialize enavg & enstd
+    
     if (collect_land_counter == 0) then
 
         if(associated(TC_enavg)) TC_enavg =  0.0
@@ -2709,6 +2794,7 @@ contains
         if(associated(FRWLT_enavg)) FRWLT_enavg =  0.0
         if(associated(SNOWMASS_enavg)) SNOWMASS_enavg =  0.0
         if(associated(SNOWDP_enavg)) SNOWDP_enavg =  0.0
+        if(associated(SNOWDP_enstd)) SNOWDP_enstd =  0.0
         if(associated(WET1_enavg)) WET1_enavg =  0.0
         if(associated(WET2_enavg)) WET2_enavg =  0.0
         if(associated(WET3_enavg)) WET3_enavg =  0.0
@@ -2779,9 +2865,16 @@ contains
         if(associated(GHLAND_enavg)) GHLAND_enavg =  0.0
         if(associated(GHTSKIN_enavg)) GHTSKIN_enavg =  0.0
         if(associated(SMLAND_enavg)) SMLAND_enavg =  0.0
+        if(associated(SOILHEATTOP3M_enavg)) SOILHEATTOP3M_enavg =  0.0
+        if(associated(SOILHEATTOP3M_enstd)) SOILHEATTOP3M_enstd =  0.0
+        if(associated(SNOWHEATLAND_enavg)) SNOWHEATLAND_enavg =  0.0
+        if(associated(SNOWHEATLAND_enstd)) SNOWHEATLAND_enstd =  0.0
         if(associated(TWLAND_enavg)) TWLAND_enavg =  0.0
+        if(associated(TWLAND_enstd)) TWLAND_enstd =  0.0
         if(associated(TELAND_enavg)) TELAND_enavg =  0.0
+        if(associated(TELAND_enstd)) TELAND_enstd =  0.0
         if(associated(TSLAND_enavg)) TSLAND_enavg =  0.0
+        if(associated(TSLAND_enstd)) TSLAND_enstd =  0.0
         if(associated(DWLAND_enavg)) DWLAND_enavg =  0.0
         if(associated(DHLAND_enavg)) DHLAND_enavg =  0.0
         if(associated(SPLAND_enavg)) SPLAND_enavg =  0.0
@@ -2813,8 +2906,13 @@ contains
         if(associated(   CNLOSS_enavg))     CNLOSS_enavg = 0.0
         if(associated(   CNBURN_enavg))     CNBURN_enavg = 0.0
         if(associated(   CNFSEL_enavg))     CNFSEL_enavg = 0.0
-    endif
 
+    endif ! collect_land_counter==0
+
+    ! +++++++++++++++++++++++++++++++++++++++++
+    !
+    ! 5.) add current member into enavg & enstd (if variable is associated)
+    
     if(associated(TC_enavg) .and. associated(TC))   & 
         TC_enavg = TC_enavg + TC
     if(associated(QC_enavg) .and. associated(QC))   & 
@@ -3069,6 +3167,14 @@ contains
         GHTSKIN_enavg = GHTSKIN_enavg + GHTSKIN
     if(associated(SMLAND_enavg) .and. associated(SMLAND))   & 
         SMLAND_enavg = SMLAND_enavg + SMLAND
+    if(associated(SOILHEATTOP3M_enavg) .and. associated(SOILHEATTOP3M)) &
+        SOILHEATTOP3M_enavg = SOILHEATTOP3M_enavg + SOILHEATTOP3M
+    if(associated(SOILHEATTOP3M_enstd) .and. associated(SOILHEATTOP3M))   & 
+        SOILHEATTOP3M_enstd = SOILHEATTOP3M_enstd + SOILHEATTOP3M*SOILHEATTOP3M
+    if(associated(SNOWHEATLAND_enavg) .and. associated(SNOWHEATLAND)) &
+        SNOWHEATLAND_enavg = SNOWHEATLAND_enavg + SNOWHEATLAND
+    if(associated(SNOWHEATLAND_enstd) .and. associated(SNOWHEATLAND))   & 
+        SNOWHEATLAND_enstd = SNOWHEATLAND_enstd + SNOWHEATLAND*SNOWHEATLAND
     if(associated(TWLAND_enavg) .and. associated(TWLAND))   & 
         TWLAND_enavg = TWLAND_enavg + TWLAND
     if(associated(TWLAND_enstd) .and. associated(TWLAND))   & 
@@ -3121,10 +3227,18 @@ contains
     if(associated( CNBURN_enavg) .and. associated(CNBURN)) CNBURN_enavg = CNBURN_enavg + CNBURN
     if(associated( CNFSEL_enavg) .and. associated(CNFSEL)) CNFSEL_enavg = CNFSEL_enavg + CNFSEL
 
+    ! +++++++++++++++++++++++++++++++++++++++++
+    !
+    ! 6.) increment counter
+    
     ! This counter is relative to ens_id
     collect_land_counter = collect_land_counter + 1
     !collect catch_progn
 
+    ! +++++++++++++++++++++++++++++++++++++++++
+    !
+    ! 7.) add current member into (ens) cat_progn structure
+    
     catch_progn(:,collect_land_counter)%tc1    = TC(      :,1)
     catch_progn(:,collect_land_counter)%tc2    = TC(      :,2)
     catch_progn(:,collect_land_counter)%tc4    = TC(      :,3)
@@ -3157,6 +3271,9 @@ contains
     catch_progn(:,collect_land_counter)%sndz(2) = SNDZN2( :)
     catch_progn(:,collect_land_counter)%sndz(3) = SNDZN3( :)
 
+    ! +++++++++++++++++++++++++++++++++++++++++
+    !
+    ! 8.) if (ens) counter==N_ens, finalize enavg & enstd (if variable is associated), reset counter to zero
 
     if(collect_land_counter == NUM_ENSEMBLE) then
 
@@ -3209,12 +3326,14 @@ contains
         !if(associated(AR2_enavg)) AR2_enavg = AR2_enavg/NUM_ENSEMBLE
         !if(associated(RZEQ_enavg)) RZEQ_enavg = RZEQ_enavg/NUM_ENSEMBLE
         if(associated(GHFLX_enavg)) GHFLX_enavg = GHFLX_enavg/NUM_ENSEMBLE
+        
         if(associated(TPSURF_enavg)) TPSURF_enavg = TPSURF_enavg/NUM_ENSEMBLE
         if((NUM_ENSEMBLE>1) .and. associated(TPSURF_enstd) .and. associated(TPSURF_enavg)) then
            TPSURF_enstd = max( sqrt( TPSURF_enstd/Nm1 - NdivNm1*(TPSURF_enavg**2) ), 0. )
         else if (associated(TPSURF_enstd)) then
            TPSURF_enstd = MAPL_UNDEF
         end if
+
         if(associated(TPSNOW_enavg)) TPSNOW_enavg = TPSNOW_enavg/NUM_ENSEMBLE
         if(associated(TPUNST_enavg)) TPUNST_enavg = TPUNST_enavg/NUM_ENSEMBLE
         if(associated(TPSAT_enavg)) TPSAT_enavg = TPSAT_enavg/NUM_ENSEMBLE
@@ -3234,39 +3353,46 @@ contains
                 ASNOW_enavg = max(min(1.0-(FRSAT_enavg+FRUST_enavg+FRWLT_enavg),1.0),0.0)
         end if
         if(associated(SNOWMASS_enavg)) SNOWMASS_enavg = SNOWMASS_enavg/NUM_ENSEMBLE
+        
         if(associated(SNOWDP_enavg)) SNOWDP_enavg = SNOWDP_enavg/NUM_ENSEMBLE
         if((NUM_ENSEMBLE>1) .and. associated(SNOWDP_enstd) .and. associated(SNOWDP_enavg)) then
            SNOWDP_enstd = max( sqrt( SNOWDP_enstd/Nm1 - NdivNm1*(SNOWDP_enavg**2) ), 0. ) 
         else if (associated(SNOWDP_enstd)) then
            SNOWDP_enstd = MAPL_UNDEF
         end if
+        
         if(associated(WET1_enavg)) WET1_enavg = WET1_enavg/NUM_ENSEMBLE
         if(associated(WET2_enavg)) WET2_enavg = WET2_enavg/NUM_ENSEMBLE
         if(associated(WET3_enavg)) WET3_enavg = WET3_enavg/NUM_ENSEMBLE
+
         if(associated(WCSF_enavg)) WCSF_enavg = WCSF_enavg/NUM_ENSEMBLE
         if((NUM_ENSEMBLE>1) .and. associated(WCSF_enstd) .and. associated(WCSF_enavg)) then
            WCSF_enstd = max( sqrt( WCSF_enstd/Nm1 - NdivNm1*(WCSF_enavg**2) ), 0. )
         else if (associated(WCSF_enstd)) then
            WCSF_enstd = MAPL_UNDEF
         end if
+
         if(associated(WCRZ_enavg)) WCRZ_enavg = WCRZ_enavg/NUM_ENSEMBLE
         if((NUM_ENSEMBLE>1) .and. associated(WCRZ_enstd) .and. associated(WCRZ_enavg)) then
            WCRZ_enstd = max( sqrt( WCRZ_enstd/Nm1 - NdivNm1*(WCRZ_enavg**2) ), 0. )
         else if (associated(WCRZ_enstd)) then
            WCRZ_enstd = MAPL_UNDEF
         end if
+
         if(associated(WCPR_enavg)) WCPR_enavg = WCPR_enavg/NUM_ENSEMBLE
         if((NUM_ENSEMBLE>1) .and. associated(WCPR_enstd) .and. associated(WCPR_enavg)) then
            WCPR_enstd = max( sqrt( WCPR_enstd/Nm1 - NdivNm1*(WCPR_enavg**2) ), 0. ) 
         else if (associated(WCPR_enstd)) then
            WCPR_enstd = MAPL_UNDEF
         end if
+
         if(associated(TP1_enavg)) TP1_enavg = TP1_enavg/NUM_ENSEMBLE                  ! units K 
         if((NUM_ENSEMBLE>1) .and. associated(TP1_enstd) .and. associated(TP1_enavg)) then
            TP1_enstd = max( sqrt( TP1_enstd/Nm1 - NdivNm1*(TP1_enavg**2) ), 0. ) 
         else if (associated(TP1_enstd)) then
            TP1_enstd = MAPL_UNDEF
         end if
+
         if(associated(TP2_enavg)) TP2_enavg = TP2_enavg/NUM_ENSEMBLE                  ! units now K, rreichle & borescan, 6 Nov 2020
         if(associated(TP3_enavg)) TP3_enavg = TP3_enavg/NUM_ENSEMBLE                  ! units now K, rreichle & borescan, 6 Nov 2020
         if(associated(TP4_enavg)) TP4_enavg = TP4_enavg/NUM_ENSEMBLE                  ! units now K, rreichle & borescan, 6 Nov 2020
@@ -3328,24 +3454,42 @@ contains
         if(associated(GHLAND_enavg)) GHLAND_enavg = GHLAND_enavg/NUM_ENSEMBLE
         if(associated(GHTSKIN_enavg)) GHTSKIN_enavg = GHTSKIN_enavg/NUM_ENSEMBLE
         if(associated(SMLAND_enavg)) SMLAND_enavg = SMLAND_enavg/NUM_ENSEMBLE
+
+        if(associated(SOILHEATTOP3M_enavg)) SOILHEATTOP3M_enavg = SOILHEATTOP3M_enavg/NUM_ENSEMBLE
+        if((NUM_ENSEMBLE>1) .and. associated(SOILHEATTOP3M_enstd) .and. associated(SOILHEATTOP3M_enavg)) then
+           SOILHEATTOP3M_enstd = max( sqrt( SOILHEATTOP3M_enstd/Nm1 - NdivNm1*(SOILHEATTOP3M_enavg**2) ), 0. ) 
+        else if (associated(SOILHEATTOP3M_enstd)) then
+           SOILHEATTOP3M_enstd = MAPL_UNDEF
+        end if
+        
+        if(associated(SNOWHEATLAND_enavg)) SNOWHEATLAND_enavg = SNOWHEATLAND_enavg/NUM_ENSEMBLE
+        if((NUM_ENSEMBLE>1) .and. associated(SNOWHEATLAND_enstd) .and. associated(SNOWHEATLAND_enavg)) then
+           SNOWHEATLAND_enstd = max( sqrt( SNOWHEATLAND_enstd/Nm1 - NdivNm1*(SNOWHEATLAND_enavg**2) ), 0. ) 
+        else if (associated(SNOWHEATLAND_enstd)) then
+           SNOWHEATLAND_enstd = MAPL_UNDEF
+        end if
+
         if(associated(TWLAND_enavg)) TWLAND_enavg = TWLAND_enavg/NUM_ENSEMBLE
         if((NUM_ENSEMBLE>1) .and. associated(TWLAND_enstd) .and. associated(TWLAND_enavg)) then
            TWLAND_enstd = max( sqrt( TWLAND_enstd/Nm1 - NdivNm1*(TWLAND_enavg**2) ), 0. ) 
         else if (associated(TWLAND_enstd)) then
            TWLAND_enstd = MAPL_UNDEF
         end if
+        
         if(associated(TELAND_enavg)) TELAND_enavg = TELAND_enavg/NUM_ENSEMBLE
         if((NUM_ENSEMBLE>1) .and. associated(TELAND_enstd) .and. associated(TELAND_enavg)) then
            TELAND_enstd = max( sqrt( TELAND_enstd/Nm1 - NdivNm1*(TELAND_enavg**2) ), 0. ) 
         else if (associated(TELAND_enstd)) then
            TELAND_enstd = MAPL_UNDEF
         end if
+        
         if(associated(TSLAND_enavg)) TSLAND_enavg = TSLAND_enavg/NUM_ENSEMBLE
         if((NUM_ENSEMBLE>1) .and. associated(TSLAND_enstd) .and. associated(TSLAND_enavg)) then
            TSLAND_enstd = max( sqrt( TSLAND_enstd/Nm1 - NdivNm1*(TSLAND_enavg**2) ), 0. ) 
         else if (associated(TSLAND_enstd)) then
            TSLAND_enstd = MAPL_UNDEF
         end if
+        
         if(associated(DWLAND_enavg)) DWLAND_enavg = DWLAND_enavg/NUM_ENSEMBLE
         if(associated(DHLAND_enavg)) DHLAND_enavg = DHLAND_enavg/NUM_ENSEMBLE
         if(associated(SPLAND_enavg)) SPLAND_enavg = SPLAND_enavg/NUM_ENSEMBLE
@@ -3415,8 +3559,10 @@ contains
 
   end subroutine Collect_land_ens
   
-
+  ! ------------------------------------------------------------------------------------------------------
+  
   subroutine GET_CATCH_PARAM( GC, IMPORT, EXPORT, CLOCK, RC )
+
     type(ESMF_GridComp),intent(inout) :: GC     !Gridded component
     type(ESMF_State),   intent(inout) :: IMPORT !Import state
     type(ESMF_State),   intent(inout) :: EXPORT !Export state
@@ -3604,7 +3750,10 @@ contains
 
   end subroutine GET_CATCH_PARAM
 
+  ! ------------------------------------------------------------------------------------------------------
+  
   subroutine Finalize(gc, import, export, clock, rc)
+
     type(ESMF_GridComp), intent(inout) :: gc     ! Gridded component
     type(ESMF_State),    intent(inout) :: import ! Import state
     type(ESMF_State),    intent(inout) :: export ! Export state
