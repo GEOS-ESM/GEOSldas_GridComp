@@ -15,9 +15,13 @@ module clsm_ensdrv_drv_routines
        Tzero  => MAPL_TICE
   
   use catch_constants,                  ONLY:     &
-       N_snow => CATCH_N_SNOW,                    &
-       N_gt   => CATCH_N_GT
-
+       N_snow  => CATCH_N_SNOW,                   &
+       N_gt    => CATCH_N_GT,                     &
+       CSOIL_1 => CATCH_CSOIL_1
+  
+  use SURFPARAMS,                       ONLY:     &
+       CSOIL_2 
+  
   use catch_incr,                       ONLY:     &
        check_catch_progn
   
@@ -37,11 +41,13 @@ module clsm_ensdrv_drv_routines
        numprocs
 
   use catchment_model,                  ONLY:     &
-       catch_calc_tsurf
-
+       catch_calc_tsurf,                          &
+       catch_calc_etotl
+  
   use lsm_routines,                     ONLY:     &
        catch_calc_soil_moist,                     &
-       catch_calc_tp
+       catch_calc_tp,                             &
+       catch_calc_wtotl
 
   use StieglitzSnow,                    ONLY:     &
        StieglitzSnow_calc_asnow,                  &
@@ -177,7 +183,9 @@ contains
     
     ! local variables
     
-    integer :: ii
+    integer :: ii, nn
+
+    real    :: csoil
     
     real, dimension(     N_catd) :: ar4, fices
     
@@ -204,13 +212,43 @@ contains
          cat_progn%srfexc, cat_progn%rzexc, cat_progn%catdef,       &
          cat_diagS%ar1,    cat_diagS%ar2,   ar4,                    &
          cat_diagS%sfmc,   cat_diagS%rzmc,  cat_diagS%prmc)            
-    
 
-    ! update snow cover fraction and snow temperatures
+
+    ! update soil heat content in top 3m ("top3m" excludes bottom ght layer to avoid precision issues in layer sum)
+    !
+    !   soilheattop3m = csoil*tsurf_excl_snow + sum( ght(1:5) )
+
+    ! future cleanup: make soilheattop3m optional output from subroutine catch_calc_etotl()
+
+    cat_diagS%soilheattop3m = cat_diagS%ar1*cat_progn%tc1 + cat_diagS%ar2*cat_progn%tc2 + ar4*cat_progn%tc4     ! a.k.a. tsurf_excl_snow
+    
+    do nn=1,N_catd
+       
+       if (cat_param(nn)%vegcls==1) then
+          csoil = CSOIL_1
+       else
+          csoil = CSOIL_2
+       end if
+       
+       cat_diagS(nn)%soilheattop3m = csoil*cat_diagS(nn)%soilheattop3m
+       
+    end do
+
+    do ii=1,N_gt-1
+              
+       cat_diagS%soilheattop3m = cat_diagS%soilheattop3m + cat_progn%ght(ii)
+       
+    end do
+
+    ! update snow cover fraction, snow temperatures, and total snow heat, mass, & depth
     
     call StieglitzSnow_calc_asnow(                                  &
          N_snow, N_catd, catprogn2wesn(N_catd,cat_progn), cat_diagS%asnow )
 
+    cat_diagS%tothtsn = 0.
+    cat_diagS%totwesn = 0.
+    cat_diagS%totsndz = 0.
+    
     do ii=1,N_snow
               
        call StieglitzSnow_calc_tpsnow( N_catd,                      &
@@ -220,6 +258,10 @@ contains
             fices )
        
        cat_diagS%tpsn(ii) = cat_diagS%tpsn(ii) + Tzero   ! convert to Kelvin
+
+       cat_diagS%tothtsn = cat_diagS%tothtsn + cat_progn%htsn(ii)
+       cat_diagS%totwesn = cat_diagS%totwesn + cat_progn%wesn(ii)
+       cat_diagS%totsndz = cat_diagS%totsndz + cat_progn%sndz(ii) 
        
     end do
     
@@ -248,7 +290,37 @@ contains
        cat_diagS(:)%tp(ii) = tp(ii,:)
        
     end do
-    
+
+    ! update total water and energy
+
+    call catch_calc_wtotl( N_catd,                                  &
+         cat_param%cdcr2,  cat_param%wpwet,                         &
+         cat_progn%srfexc, cat_progn%rzexc, cat_progn%catdef,       &
+         cat_progn%capac,                                           &
+         catprogn2wesn(N_catd,cat_progn),                           &
+         cat_diagS%twland )
+
+    ! NOTE: Internally, catch_calc_etotl calls calc_soil_moist().  Should be cleaned up
+    !       by providing second interface that uses up-to-date results from the
+    !       external call to calc_soil_moist() above.
+
+    call catch_calc_etotl( N_catd,                                  &
+         cat_param%vegcls, cat_param%dzsf,  cat_param%vgwmax,       &
+         cat_param%cdcr1,  cat_param%cdcr2,                         &
+         cat_param%psis,   cat_param%bee,   cat_param%poros,        &
+         cat_param%wpwet,  cat_param%bf1,   cat_param%bf2,          &
+         cat_param%ars1,   cat_param%ars2,  cat_param%ars3,         &
+         cat_param%ara1,   cat_param%ara2,                          &
+         cat_param%ara3,   cat_param%ara4,                          &
+         cat_param%arw1,   cat_param%arw2,                          &
+         cat_param%arw3,   cat_param%arw4,                          &
+         cat_progn%srfexc, cat_progn%rzexc, cat_progn%catdef,       &
+         cat_progn%tc1,    cat_progn%tc2,   cat_progn%tc4,          &
+         catprogn2wesn(  N_catd,cat_progn),                         &
+         catprogn2htsn(  N_catd,cat_progn),                         &
+         catprogn2ghtcnt(N_catd,cat_progn),                         &
+         cat_diagS%teland )
+        
   end subroutine recompute_diagS
   
   ! ********************************************************************

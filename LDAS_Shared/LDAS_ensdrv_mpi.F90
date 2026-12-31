@@ -356,19 +356,25 @@ contains
     
     ! ---------------------------------------------------------------------------------
     !
-    ! integer, parameter :: N_cat_diagS = 7 + N_gt + N_snow
+    ! integer, parameter :: N_cat_diagS = 13 + N_gt + N_snow
     !
     ! type :: cat_diagS_type
     ! 
-    ! real :: ar1      ! area fraction of saturated zone
-    ! real :: ar2      ! area fraction of unsaturated and unstressed zone
-    ! real :: asnow    ! area fraction of snow
-    ! real :: sfmc     ! surface moisture content
-    ! real :: rzmc     ! root zone moisture content
-    ! real :: prmc     ! profile moisture content
-    ! real :: tsurf    ! mean surface temperature over entire catchment 
-    ! real, dimension(N_gt)   :: tp     ! temperature of soil layers
-    ! real, dimension(N_snow) :: tpsn   ! temperature of snow layers
+    ! real                     :: ar1              ! area fraction of saturated zone
+    ! real                     :: ar2              ! area fraction of unsaturated and unstressed zone
+    ! real                     :: asnow            ! area fraction of snow
+    ! real                     :: sfmc             ! surface moisture content
+    ! real                     :: rzmc             ! root zone moisture content
+    ! real                     :: prmc             ! profile moisture content
+    ! real                     :: tsurf            ! mean surface temperature over entire catchment
+    ! real                     :: soilheattop3m    ! total heat content associated with tc[1,2,4] and ght[1-5]
+    ! real                     :: tothtsn          ! total snow heat  (layer sum)
+    ! real                     :: totwesn          ! total snow mass  (layer sum)
+    ! real                     :: totsndz          ! total snow depth (layer sum)
+    ! real                     :: twland           ! total land water
+    ! real                     :: teland           ! total land energy
+    ! real, dimension(N_gt)    :: tp               ! temperature of soil layers
+    ! real, dimension(N_snow)  :: tpsn             ! temperature of snow layers
     
     N_real = N_cat_diagS
 
